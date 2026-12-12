@@ -6,6 +6,7 @@ import DemoBar from '../demo/DemoBar.jsx';
 import { DEMO } from '../demo/mode.js';
 import { useKeepShift } from '../lib/shift.js';
 import OfflineBar from './OfflineBar.jsx';
+import { StoreHoursBar } from './StoreHours.jsx';
 import SwitchCashier from './SwitchCashier.jsx';
 
 export const navItemsFor = (role) => {
@@ -15,7 +16,7 @@ export const navItemsFor = (role) => {
   return [
     ...(owner ? [{ to: '/', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dashboard', end: true }] : []),
     { to: '/pos', label: 'Sell (POS)', shortLabel: 'Sell', icon: 'pos' },
-    ...(owner ? [utang, products] : [products, utang]),   // Products comes first for cashiers
+    ...(owner ? [products, utang] : [utang, products]),   // Products comes first for the owner
     ...(owner ? [{ to: '/inventory', label: 'Inventory', shortLabel: 'Inventory', icon: 'inventory' }] : []),
     { to: '/sales', label: 'Sales history', shortLabel: 'Sales', icon: 'sales' },
     { to: '/cash', label: owner ? 'Cash and expenses' : 'Cash drawer', shortLabel: 'Cash', icon: 'cash' },
@@ -49,8 +50,8 @@ export default function Layout() {
   const accountActive = location.pathname === '/account';
   const activeItem = navItems.find((item) => item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const primaryPaths = profile.role === 'owner'
-    ? ['/', '/pos', '/utang']
-    : ['/pos', '/products', '/utang'];
+    ? ['/', '/pos', '/products']
+    : ['/pos', '/utang', '/products'];
   const primaryItems = primaryPaths.map((to) => navItems.find((item) => item.to === to)).filter(Boolean);
   const moreItems = navItems.filter((item) => item.to !== '/account' && !primaryPaths.includes(item.to));
   const moreActive = moreItems.some((item) => item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
@@ -103,7 +104,7 @@ export default function Layout() {
         </div>
       </aside>
       <div className="app-content min-w-0 xl:col-start-2 xl:row-start-2">
-        <main className="app-main mx-auto w-full max-w-screen-2xl px-4 pb-24 pt-5 sm:px-6 sm:pt-6 xl:px-8 xl:pb-8">{DEMO ? <DemoBar /> : <OfflineBar />}<Outlet /></main>
+        <main className="app-main mx-auto w-full max-w-screen-2xl px-4 pb-24 pt-5 sm:px-6 sm:pt-6 xl:px-8 xl:pb-8">{DEMO ? <DemoBar /> : <><OfflineBar /><StoreHoursBar /></>}<Outlet /></main>
       </div>
       {moreOpen && (
         <div className="app-more-backdrop fixed inset-0 z-30 xl:hidden" aria-hidden="true" onClick={() => setMoreOpen(false)} />

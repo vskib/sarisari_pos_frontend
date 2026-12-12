@@ -27,6 +27,8 @@ The owner manages products, stock, staff accounts, and store-wide reporting. Cas
 
 Once a day, before a cashier’s first sale, the POS asks them to tap **Notify owner and start selling**. The backend emails the active owners, and **My account → Manage cashiers** shows who is active. Selling opens at once, even when the email fails or there is no internet. The email needs the `SMTP_*` settings in the backend README.
 
+Cashier accounts work from 5:00 AM to midnight, Philippine time (`CASHIER_HOURS` in the backend). After that the owner’s PIN opens a cashier’s account for one hour on that device.
+
 **Forgot password** needs three settings in Supabase under Authentication: the website address as Site URL (URL Configuration), a custom SMTP sender, and the "Reset password" email template from `supabase/email/reset-password.html`. Selling without internet uses the service worker that `npm run build` writes to `dist/sw.js`; it is not active in `npm run dev`.
 
 The POS records favorites and fast-moving item counts in the current cashier's browser storage. Favorites are starred manually; fast-moving items rank products sold on that device.

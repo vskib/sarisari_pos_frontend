@@ -5,6 +5,7 @@ import { api, setUnauthorizedHandler } from '../lib/api.js';
 import { checkConnection, isOffline, subscribeConnection } from '../lib/connection.js';
 import { noConnection, SIGN_IN_NEEDS_INTERNET } from '../lib/messages.js';
 import { clearOfflineCatalog } from '../lib/offlineCatalog.js';
+import { setServerTime } from '../lib/storeHours.js';
 import { saveCashier, saveStaff } from '../lib/knownCashiers.js';
 
 const Ctx = createContext(null);
@@ -55,8 +56,9 @@ function StoreAuthProvider({ children }) {
 
   const loadProfile = useCallback(async (session, revision) => {
     try {
-      const { data } = await api('/api/me');
+      const { data, now } = await api('/api/me');
       if (revision !== authRevisionRef.current) return;
+      setServerTime(now);
       unconfirmedRef.current = false;
       saveProfile(data);
       setState({ status: 'ready', profile: data, email: session.user.email, message: null });

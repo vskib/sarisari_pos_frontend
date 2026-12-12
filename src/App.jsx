@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { configError } from './lib/supabase.js';
 import { DEMO } from './demo/mode.js';
 import Layout from './components/Layout.jsx';
+import StoreHours from './components/StoreHours.jsx';
 import StartShift from './components/StartShift.jsx';
 import { AppSkeleton } from './components/Skeletons.jsx';
 import Landing from './pages/Landing.jsx';
@@ -30,7 +31,7 @@ function RequireAuth() {
       <div><button className="btn btn-primary" onClick={retry}>Try again</button></div>
     </div>
   );
-  return <Layout />;
+  return <StoreHours><Layout /></StoreHours>;
 }
 // The API enforces roles; this only keeps cashiers from landing on pages that would just show errors.
 function RequireOwner() {

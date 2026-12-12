@@ -3,6 +3,7 @@ import { BellRing, CircleCheck, LoaderCircle, TriangleAlert, WifiOff } from 'luc
 import { useAuth } from '../auth/AuthContext.jsx';
 import { DEMO } from '../demo/mode.js';
 import { useOffline } from '../lib/hooks.js';
+import { storeStatus } from '../lib/storeHours.js';
 import { startedToday, startShift } from '../lib/shift.js';
 
 const NOTES = {
@@ -14,7 +15,7 @@ const NOTES = {
 
 function Gate({ profile, children }) {
   const offline = useOffline();
-  const [open, setOpen] = useState(() => startedToday(profile.id));   // not checked again at midnight, in the middle of a sale
+  const [open, setOpen] = useState(() => startedToday(profile.id) || storeStatus(profile) !== 'open');   // not asked after closing time, and not checked again at midnight, in the middle of a sale
   const [note, setNote] = useState(null);
   useEffect(() => {
     if (note !== 'told') return undefined;

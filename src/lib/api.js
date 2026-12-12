@@ -1,6 +1,7 @@
 import { DEMO, DEMO_MESSAGE } from '../demo/mode.js';
 import { checkConnection, isOffline, setOffline, subscribeConnection } from './connection.js';
 import { noConnection } from './messages.js';
+import { setServerTime, setUnlock, unlockToken } from './storeHours.js';
 import { storedSession, supabase } from './supabase.js';
 
 export class ApiError extends Error {
@@ -46,6 +47,7 @@ export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS } =
     if (!data.session && storedSession()) throw unreachable();
     const headers = { Accept: 'application/json' };
     if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    if (unlockToken()) headers['X-Owner-Unlock'] = unlockToken();
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     try {
       res = await fetch(BASE + path, { method, headers, signal: ctrl.signal, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -63,6 +65,7 @@ export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS } =
   if (!res.ok) {
     const e = json?.error ?? {};
     if (res.status === 401) onUnauthorized();
+    if (res.status === 423) { setUnlock(null); setServerTime(e.now); }   // closing time, even if this device's clock is wrong
     throw new ApiError(res.status, e.code ?? 'ERROR', e.message ?? 'Something went wrong on our side. Wait a minute, then try again.', e.fields ?? []);
   }
   return json;

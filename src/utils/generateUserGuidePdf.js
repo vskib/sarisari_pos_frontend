@@ -16,6 +16,7 @@ const sections = [
     intro: 'Open the POS screen and add each item to the cart. Confirm the quantities and total before collecting payment.',
     bullets: [
       'Cashiers tap Notify owner and start selling once a day. The owner gets an email, and can see who is active in My account.',
+      'Cashier accounts work from 5:00 AM to midnight. After that, the owner can type their PIN on the cashier’s device to open the account for 1 hour.',
       'Find products by name, browse category pills, choose Mga paborito (Favorites), or scan a barcode when available.',
       'Use Mabilis na dagdag / sariling halaga (PHP amount) for unbarcoded or custom-priced items such as yelo, bawang, and tingi.',
       'For Cash, choose a quick preset bill (PHP 20, PHP 50, PHP 100, PHP 200, PHP 500, or PHP 1,000) or enter the amount received. Check Sukli (change) before completing the sale.',
