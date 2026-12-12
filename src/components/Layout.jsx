@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import DemoBar from '../demo/DemoBar.jsx';
 import { DEMO } from '../demo/mode.js';
 import { useKeepShift } from '../lib/shift.js';
+import NotificationBell from './NotificationBell.jsx';
 import OfflineBar from './OfflineBar.jsx';
 import { StoreHoursBar } from './StoreHours.jsx';
 import SwitchCashier from './SwitchCashier.jsx';
@@ -79,7 +80,8 @@ export default function Layout() {
             <span className="hidden max-w-56 items-center gap-2 truncate rounded-md border border-white/15 px-2.5 py-1.5 text-xs sm:flex">
               <Store className="size-3.5 shrink-0" aria-hidden="true" />{profile.store_name}
             </span>
-            <span className="hidden sm:contents"><SwitchCashier /></span>
+            <span className="hidden xl:contents"><SwitchCashier /></span>
+            {profile.role === 'owner' && <NotificationBell profile={profile} />}
             <NavLink to="/account" className="app-account-link flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-xs text-white/90 transition hover:bg-white/10 xl:hidden" aria-label={`Open account for ${profile.full_name}`}>
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white"><NavIcon name="account" /></span>
               <span className="hidden max-w-36 truncate md:inline">{profile.full_name}</span>

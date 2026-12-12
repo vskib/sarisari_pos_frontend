@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Printer } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -90,6 +91,13 @@ export default function Sales() {
   const setRange = (a, b, filter = 'custom', group = 'day') => {
     setFrom(a); setTo(b); setPage(1); setDateFilter(filter); setPeriod(group);
   };
+  // Opened from a notification: one sale, or one day.
+  const { key: visit, state: wanted } = useLocation();
+  useEffect(() => {
+    if (wanted?.saleId) setViewing(wanted.saleId);
+    if (wanted?.day) setRange(wanted.day, wanted.day);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit]);
   const applyDateFilter = (filter) => {
     setDateFilter(filter);
     if (filter === 'today') setRange(today, today, 'today', 'day');

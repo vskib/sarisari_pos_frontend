@@ -61,7 +61,7 @@ function PinCard({ isOwner }) {
       <div className="border-b border-base-300 px-4 py-3"><strong id="pin-title">Your PIN</strong></div>
       <form className="card-body" onSubmit={submit}>
         <p className="text-sm text-base-content/70">{isOwner
-          ? 'Type this on a cashier’s screen to allow them to void a sale. Do not share it.'
+          ? 'Type this on a cashier’s screen to allow them to void a sale, or to open their account when the store is closed. Do not share it.'
           : 'Use this to switch to your account on the store’s shared phone, without typing your password.'}</p>
         {msg && <div role="status" className={`alert alert-${msg.kind}`}>{msg.text}</div>}
         <div><label className="label-text block font-medium" htmlFor="my-pin">{hasPin ? 'New PIN' : 'PIN'} (4 to 6 numbers)</label>
@@ -89,7 +89,7 @@ export default function Account() {
         <div className="mb-3">{isOwner ? 'Owner' : 'Cashier'} · {profile.store_name}</div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-outline btn-error" onClick={() => signOut()}>Sign out</button>
-          <span className="contents sm:hidden"><SwitchCashier className="btn btn-outline" /></span>
+          <span className="contents xl:hidden"><SwitchCashier className="btn btn-outline" /></span>
           <button className="btn btn-ghost" disabled={offline} onClick={() => signOut({ everywhere: true })}>Sign out on all devices</button>
         </div>
       </div></div>

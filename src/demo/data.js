@@ -353,6 +353,25 @@ function productSales(store) {
 }
 
 /** Answers a GET request the way the API does, or undefined when there is nothing to show. */
+function notifications(store) {
+  const recent = (at) => Date.now() - Date.parse(at) < 7 * DAY_MS;
+  const ranOut = store.products.filter((product) => product.stock_qty === 0)
+    .map((product) => [product, store.movements.find((row) => row.product.id === product.id && row.qty_after === 0)]).filter(([, row]) => row);
+  const started = new Date(Date.now() - 150 * 60_000).toISOString();
+  return [
+    { id: 'shift:demo-jenny', type: 'shift_started', at: started, started_at: started, name: DEMO_PEOPLE.cashier.full_name },
+    ...store.sales.filter((sale) => sale.void).map((sale) => ({
+      id: `void:${sale.id}`, type: 'sale_voided', at: sale.void.voided_at, sale_id: sale.id,
+      name: sale.cashier.full_name, reason: sale.void.reason, total_centavos: sale.total_centavos,
+    })),
+    ...ranOut.map(([product, row]) => ({ id: `out:${product.id}`, type: 'out_of_stock', at: row.created_at, product_name: product.name })),
+    ...store.cashDays.filter((day) => day.counted_cash_centavos != null && day.counted_cash_centavos !== day.expected_cash_centavos).map((day) => ({
+      id: `cash:${day.date}`, type: 'cash_difference', at: `${day.date}T14:00:00.000Z`, date: day.date,
+      counted_centavos: day.counted_cash_centavos, expected_centavos: day.expected_cash_centavos,
+    })),
+  ].filter((row) => recent(row.at)).sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export function demoGet(path, role) {
   const store = getStore();
   const { pathname, searchParams } = new URL(path, 'http://demo.invalid');
@@ -399,6 +418,7 @@ export function demoGet(path, role) {
     dashboard: () => wrap(dashboard(store)),
     expenses: () => wrap(expensesWithin(store, query.from, query.to)),
     users: () => wrap(STAFF.map((person) => ({ ...without('store_name')(person), is_active: true }))),
+    notifications: () => ({ data: notifications(store), now: new Date().toISOString() }),
     shifts: () => wrap([['demo-jenny', 150, 0], ['demo-mark', 300, 95]].map(([profile_id, started, seen]) => {
       const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
       return { profile_id, shift_date: ymdFormat.format(new Date(ago(started))), started_at: ago(started), last_seen_at: ago(seen), notified_at: ago(started), active: seen === 0 };

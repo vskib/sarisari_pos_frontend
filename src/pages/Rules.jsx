@@ -25,6 +25,7 @@ const text = {
       ['Ano ang sine-save tungkol sa iyo', [
         'Ang pangalan mo, ang email mo sa pag-sign in, at ang mga benta at iba pang itinala mo sa app. Nakikita ng may-ari kung sino ang gumawa ng bawat benta.',
         'Kung cashier ka: kung anong oras ka huling nagsimulang magbenta, at kung kailan ka huling aktibo sa app. Nag-e-email ang app sa may-ari kapag nagsimula ka. Ang pinakabago lang ang naka-save sa app, hindi ang mga nakaraang araw.',
+        'Kapag may maling PIN na nailagay sa account mo, o binuksan ito pagkatapos ng oras ng tindahan, makikita iyon ng may-ari. Buburahin ito pagkatapos ng 30 araw.',
         'Puwede mong hilingin sa may-ari na makita ito o itama ang mali.',
       ]],
       ['Para sa may-ari', [
@@ -61,6 +62,7 @@ const text = {
       ['What is saved about you', [
         'Your name, your sign-in email, and the sales and other things you record in the app. The owner can see who made each sale.',
         'If you are a cashier: the time you last started selling, and when you were last active in the app. The app emails the owner when you start. Only the latest is kept in the app, not earlier days.',
+        'When a wrong PIN is typed on your account, or it is opened after store hours, the owner can see it. This is deleted after 30 days.',
         'You can ask the owner to show you this, or to correct a mistake.',
       ]],
       ['For the owner', [

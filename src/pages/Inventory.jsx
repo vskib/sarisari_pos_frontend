@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CalendarClock, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
@@ -142,8 +143,8 @@ function UnpackModal({ product, onClose, onSaved }) {
   );
 }
 
-function StockTab() {
-  const [search, setSearch] = useState('');
+function StockTab({ find = '' }) {
+  const [search, setSearch] = useState(find);
   const q = useDebounced(search);
   const [page, setPage] = useState(1);
   const pageSize = 15;
@@ -243,6 +244,8 @@ function HistoryTab() {
 
 export default function Inventory() {
   const [tab, setTab] = useState('stock');
+  const { key: visit, state: wanted } = useLocation();   // a notification opens one product
+  useEffect(() => { if (wanted?.search) setTab('stock'); }, [visit, wanted]);
   return (
     <>
       <h1 className="page-title mb-3">Inventory</h1>
@@ -250,7 +253,7 @@ export default function Inventory() {
         <button className={`tab ${tab === 'stock' ? 'tab-active' : ''}`} role="tab" aria-selected={tab === 'stock'} onClick={() => setTab('stock')}>Stock levels</button>
         <button className={`tab ${tab === 'history' ? 'tab-active' : ''}`} role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Movement history</button>
       </div>
-      {tab === 'stock' ? <StockTab /> : <HistoryTab />}
+      {tab === 'stock' ? <StockTab key={visit} find={wanted?.search} /> : <HistoryTab />}
     </>
   );
 }

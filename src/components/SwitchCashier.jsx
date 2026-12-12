@@ -49,7 +49,7 @@ function SwitchModal({ cashiers, onClose }) {
   );
 }
 
-/** Shown only when someone else can be switched to. In the top bar, or on phones in My account beside Sign out. */
+/** Shown only when someone else can be switched to. In the top bar, or in My account beside Sign out where the bottom menu is used. */
 export default function SwitchCashier({ className = 'app-switch' }) {
   const { profile } = useAuth();
   const offline = useOffline();

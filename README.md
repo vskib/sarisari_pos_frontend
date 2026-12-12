@@ -29,6 +29,8 @@ Once a day, before a cashier’s first sale, the POS asks them to tap **Notify o
 
 Cashier accounts work from 5:00 AM to midnight, Philippine time (`CASHIER_HOURS` in the backend). After that the owner’s PIN opens a cashier’s account for one hour on that device.
 
+The owner’s bell lists the last 7 days: cashiers who started, voids by others, cash counts that do not match, products that ran out, 3 or more wrong PIN tries in a day, and cashier accounts opened after hours (`/api/notifications`). Which ones were seen is remembered on each device.
+
 **Forgot password** needs three settings in Supabase under Authentication: the website address as Site URL (URL Configuration), a custom SMTP sender, and the "Reset password" email template from `supabase/email/reset-password.html`. Selling without internet uses the service worker that `npm run build` writes to `dist/sw.js`; it is not active in `npm run dev`.
 
 The POS records favorites and fast-moving item counts in the current cashier's browser storage. Favorites are starred manually; fast-moving items rank products sold on that device.
