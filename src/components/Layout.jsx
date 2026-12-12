@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Banknote, Boxes, ChartNoAxesCombined, CircleUserRound, Ellipsis, LayoutDashboard, Package, ShoppingCart, Store, WalletCards } from 'lucide-react';
+import { Banknote, ClipboardList, Ellipsis, HandCoins, LayoutDashboard, Package, ReceiptText, ShoppingCart, Store, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import DemoBar from '../demo/DemoBar.jsx';
 import { DEMO } from '../demo/mode.js';
@@ -24,12 +24,12 @@ export const navItemsFor = (role) => {
 const navIcons = {
   dashboard: LayoutDashboard,
   pos: ShoppingCart,
-  utang: WalletCards,
+  utang: HandCoins,
   products: Package,
-  inventory: Boxes,
-  sales: ChartNoAxesCombined,
+  inventory: ClipboardList,
+  sales: ReceiptText,
   cash: Banknote,
-  account: CircleUserRound,
+  account: UserRound,
 };
 
 function NavIcon({ name }) {
@@ -45,7 +45,6 @@ export default function Layout() {
   const sidebarNavItems = navItems.filter((item) => item.to !== '/account');
   const accountActive = location.pathname === '/account';
   const activeItem = navItems.find((item) => item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
-  const firstName = profile.full_name?.trim().split(/\s+/)[0] || 'there';
   const primaryPaths = profile.role === 'owner'
     ? ['/', '/pos', '/utang']
     : ['/pos', '/utang', '/products'];
@@ -78,7 +77,7 @@ export default function Layout() {
             </span>
             <SwitchCashier />
             <NavLink to="/account" className="app-account-link flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-xs text-white/90 transition hover:bg-white/10 xl:hidden" aria-label={`Open account for ${profile.full_name}`}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-white">{firstName.slice(0, 1).toUpperCase()}</span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white"><NavIcon name="account" /></span>
               <span className="hidden max-w-36 truncate md:inline">{profile.full_name}</span>
             </NavLink>
           </div>
@@ -95,7 +94,7 @@ export default function Layout() {
         </nav>
         <div className="mt-auto border-t border-base-300 pt-3">
           <NavLink to="/account" className={`app-sidebar-account mb-3 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition ${accountActive ? 'bg-primary/10 text-primary' : 'text-base-content/80 hover:bg-base-200'}`} aria-label="My account">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">{firstName.slice(0, 1).toUpperCase()}</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><NavIcon name="account" /></span>
             <span className="grid min-w-0 leading-tight"><strong className="truncate text-sm">{profile.full_name}</strong><small className="text-xs text-base-content/60">{profile.role === 'owner' ? 'Owner' : 'Cashier'}</small></span>
           </NavLink>
         </div>

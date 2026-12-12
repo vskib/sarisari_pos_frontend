@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, HandCoins, MessageSquareText, Pencil, Plus, Search, Trash2, WalletCards } from 'lucide-react';
+import { ChevronLeft, HandCoins, MessageSquareText, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { isAmbiguous } from '../lib/checkout.js';
 import { useFetch } from '../lib/hooks.js';
@@ -146,7 +146,7 @@ export default function Utang() {
       {customers.loading && !customers.data && <UtangSkeleton />}
       {customers.data && customers.data.data.length === 0 && (
         <div className="card border border-base-300 bg-base-100 p-6 text-center">
-          <WalletCards className="mx-auto mb-2 size-8 text-primary" aria-hidden="true" />
+          <HandCoins className="mx-auto mb-2 size-8 text-primary" aria-hidden="true" />
           <strong>No customers on the Utang list yet</strong>
           <p className="mt-1 text-sm text-base-content/60">Add a customer before making a sale on Utang.</p>
           <button className="btn btn-primary mx-auto mt-2" onClick={() => setShowNew(true)}>Add your first customer</button>
