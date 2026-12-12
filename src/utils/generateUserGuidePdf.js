@@ -15,6 +15,7 @@ const sections = [
     title: 'Making a Sale / Checkout (Benta / POS)',
     intro: 'Open the POS screen and add each item to the cart. Confirm the quantities and total before collecting payment.',
     bullets: [
+      'Cashiers tap Notify owner and start selling once a day. The owner gets an email, and can see who is active in My account.',
       'Find products by name, browse category pills, choose Mga paborito (Favorites), or scan a barcode when available.',
       'Use Mabilis na dagdag / sariling halaga (PHP amount) for unbarcoded or custom-priced items such as yelo, bawang, and tingi.',
       'For Cash, choose a quick preset bill (PHP 20, PHP 50, PHP 100, PHP 200, PHP 500, or PHP 1,000) or enter the amount received. Check Sukli (change) before completing the sale.',

@@ -3,6 +3,7 @@ import { UserPlus } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { easyPassword, newPasswordText, ownerInboxEmail } from '../lib/cashierAccount.js';
+import { formatDateTime, formatTime, todayYmd } from '../lib/format.js';
 import { useFetch } from '../lib/hooks.js';
 import { saveStaff } from '../lib/knownCashiers.js';
 import Modal from './Modal.jsx';
@@ -146,7 +147,25 @@ function ManageCashier({ user, onClose, onChanged, onPassword }) {
   );
 }
 
+const REFRESH_MS = 60_000;
+
+function Activity({ shift }) {
+  if (!shift) return <span className="block text-sm text-base-content/70">Has not started selling yet</span>;
+  const when = (iso) => (shift.shift_date === todayYmd() ? formatTime(iso) : formatDateTime(iso));
+  return <span className="block text-sm text-base-content/70">Started {when(shift.started_at)}{!shift.active && `, last active ${when(shift.last_seen_at)}`}</span>;
+}
+
 export default function ManageCashiers() {
+  const shifts = useFetch(() => api('/api/shifts'), []);
+  const reloadShifts = shifts.reload;
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState !== 'hidden') reloadShifts(); };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [reloadShifts]);
+  const known = shifts.data && !shifts.error;   // an old answer must not say that someone is active now
+  const shiftOf = (id) => shifts.data.data.find((shift) => shift.profile_id === id);
   const users = useFetch(() => api('/api/users'), []);
   useEffect(() => { if (users.data) saveStaff(users.data.data); }, [users.data]);
   const [adding, setAdding] = useState(false);
@@ -162,12 +181,15 @@ export default function ManageCashiers() {
         <button className="btn btn-primary" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden="true" />Add cashier</button>
       </div>
       <ErrorAlert error={users.error} onRetry={users.reload} />
+      {shifts.error && !users.error && <p className="px-4 pt-3 text-sm text-base-content/70">Cannot check who is active right now.</p>}
       {users.loading && !users.data && <table className="table stack-table mb-0"><tbody><SkeletonRows rows={2} cells={[{ kind: 'title', w: '8rem', second: ['11rem'] }, { kind: 'actions', buttons: ['5.5rem'] }]} /></tbody></table>}
       {users.data && cashiers.length === 0 && <Empty>No cashiers yet. Add one so they can sell with their own account.</Empty>}
       <ul className="divide-y divide-base-300">{cashiers.map((user) => (
         <li key={user.id} className="flex items-center justify-between gap-3 px-4 py-3">
-          <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><strong className="font-semibold">{user.full_name}</strong>{!user.is_active && <span className="badge badge-neutral">Turned off</span>}</span>
-            <span className="block break-all text-sm text-base-content/70">{user.email}</span></span>
+          <span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2"><strong className="font-semibold">{user.full_name}</strong>{!user.is_active && <span className="badge badge-neutral">Turned off</span>}
+            {user.is_active && known && shiftOf(user.id)?.active && <span className="badge badge-success badge-soft"><span className="size-2 rounded-full bg-current" aria-hidden="true" />Active now</span>}</span>
+            <span className="block break-all text-sm text-base-content/70">{user.email}</span>
+            {user.is_active && known && <Activity shift={shiftOf(user.id)} />}</span>
           <button className="btn btn-outline btn-primary shrink-0" aria-label={`Manage ${user.full_name}`} onClick={() => setManagingId(user.id)}>Manage</button>
         </li>))}</ul>
       {managing && <ManageCashier user={managing} onClose={() => setManagingId(null)} onChanged={changed}

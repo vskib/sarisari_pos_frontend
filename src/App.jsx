@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { configError } from './lib/supabase.js';
 import { DEMO } from './demo/mode.js';
 import Layout from './components/Layout.jsx';
+import StartShift from './components/StartShift.jsx';
 import { AppSkeleton } from './components/Skeletons.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
@@ -51,7 +52,7 @@ export default function App() {
           {!DEMO && <Route path="/reset-password" element={<ResetPassword />} />}
           <Route element={<RequireAuth />}>
             <Route index element={<Home />} />
-            <Route path="pos" element={<POS />} />
+            <Route path="pos" element={<StartShift><POS /></StartShift>} />
             <Route path="products" element={<Products />} />
             <Route path="sales" element={<Sales />} />
             <Route path="cash" element={<Cash />} />

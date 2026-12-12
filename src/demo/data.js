@@ -399,6 +399,10 @@ export function demoGet(path, role) {
     dashboard: () => wrap(dashboard(store)),
     expenses: () => wrap(expensesWithin(store, query.from, query.to)),
     users: () => wrap(STAFF.map((person) => ({ ...without('store_name')(person), is_active: true }))),
+    shifts: () => wrap([['demo-jenny', 150, 0], ['demo-mark', 300, 95]].map(([profile_id, started, seen]) => {
+      const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+      return { profile_id, shift_date: ymdFormat.format(new Date(ago(started))), started_at: ago(started), last_seen_at: ago(seen), notified_at: ago(started), active: seen === 0 };
+    })),
     backup: () => ({ data: BACKUP[id]?.(store) ?? [], next: null }),
     inventory: () => {
       if (id === 'movements') return paged(store.movements);

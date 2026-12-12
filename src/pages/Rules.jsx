@@ -4,7 +4,7 @@ import InfoPage, { LAWS } from '../components/InfoPage.jsx';
 const text = {
   tl: {
     title: 'Kasunduan sa paggamit ng app',
-    updated: 'Disyembre 12, 2026',
+    updated: 'Disyembre 13, 2026',
     intro: 'Para ito sa mga gumagamit ng TindaFlow sa tindahan: ang may-ari at ang mga cashier. Kapag nag-sign in ka, sumasang-ayon ka sa mga nakasulat dito.',
     sections: [
       ['Ang account mo', [
@@ -24,6 +24,7 @@ const text = {
       ]],
       ['Ano ang sine-save tungkol sa iyo', [
         'Ang pangalan mo, ang email mo sa pag-sign in, at ang mga benta at iba pang itinala mo sa app. Nakikita ng may-ari kung sino ang gumawa ng bawat benta.',
+        'Kung cashier ka: kung anong oras ka huling nagsimulang magbenta, at kung kailan ka huling aktibo sa app. Nag-e-email ang app sa may-ari kapag nagsimula ka. Ang pinakabago lang ang naka-save sa app, hindi ang mga nakaraang araw.',
         'Puwede mong hilingin sa may-ari na makita ito o itama ang mali.',
       ]],
       ['Para sa may-ari', [
@@ -39,7 +40,7 @@ const text = {
   },
   en: {
     title: 'User agreement for the app',
-    updated: 'December 12, 2026',
+    updated: 'December 13, 2026',
     intro: 'This is for the people who use TindaFlow in the store: the owner and the cashiers. When you sign in, you agree to what is written here.',
     sections: [
       ['Your account', [
@@ -59,6 +60,7 @@ const text = {
       ]],
       ['What is saved about you', [
         'Your name, your sign-in email, and the sales and other things you record in the app. The owner can see who made each sale.',
+        'If you are a cashier: the time you last started selling, and when you were last active in the app. The app emails the owner when you start. Only the latest is kept in the app, not earlier days.',
         'You can ask the owner to show you this, or to correct a mistake.',
       ]],
       ['For the owner', [

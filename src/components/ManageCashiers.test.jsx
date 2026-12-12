@@ -72,3 +72,15 @@ it('writes safe suggestions and messages', () => {
   expect(new Set(Array.from({ length: 50 }, easyPassword)).size).toBeGreaterThan(45);
   expect(askOwnerText('')).not.toContain('email');
 });
+
+it('shows the owner which cashier is active', async () => {
+  const shift = { profile_id: 'a', shift_date: '2026-01-05', started_at: '2026-01-05T00:05:00Z', last_seen_at: '2026-01-05T04:30:00Z', active: true };
+  apiMock.mockImplementation(async (path) => ({ data: path === '/api/shifts' ? [shift] : rows }));
+  const first = render(<ManageCashiers />);
+  expect(await screen.findByText('Active now')).toBeInTheDocument();
+  first.unmount();
+  shift.active = false;
+  render(<ManageCashiers />);
+  expect(await screen.findByText(/last active Jan 5, 2026, 12:30/)).toBeInTheDocument();
+  expect(screen.queryByText('Active now')).not.toBeInTheDocument();
+});

@@ -4,16 +4,18 @@ import { Banknote, ClipboardList, Ellipsis, HandCoins, LayoutDashboard, Package,
 import { useAuth } from '../auth/AuthContext.jsx';
 import DemoBar from '../demo/DemoBar.jsx';
 import { DEMO } from '../demo/mode.js';
+import { useKeepShift } from '../lib/shift.js';
 import OfflineBar from './OfflineBar.jsx';
 import SwitchCashier from './SwitchCashier.jsx';
 
 export const navItemsFor = (role) => {
   const owner = role === 'owner';
+  const utang = { to: '/utang', label: 'Credit (Utang)', shortLabel: 'Utang', icon: 'utang' };
+  const products = { to: '/products', label: 'Products', shortLabel: 'Products', icon: 'products' };
   return [
     ...(owner ? [{ to: '/', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dashboard', end: true }] : []),
     { to: '/pos', label: 'Sell (POS)', shortLabel: 'Sell', icon: 'pos' },
-    { to: '/utang', label: 'Credit (Utang)', shortLabel: 'Utang', icon: 'utang' },
-    { to: '/products', label: 'Products', shortLabel: 'Products', icon: 'products' },
+    ...(owner ? [utang, products] : [products, utang]),   // Products comes first for cashiers
     ...(owner ? [{ to: '/inventory', label: 'Inventory', shortLabel: 'Inventory', icon: 'inventory' }] : []),
     { to: '/sales', label: 'Sales history', shortLabel: 'Sales', icon: 'sales' },
     { to: '/cash', label: owner ? 'Cash and expenses' : 'Cash drawer', shortLabel: 'Cash', icon: 'cash' },
@@ -39,6 +41,7 @@ function NavIcon({ name }) {
 
 export default function Layout() {
   const { profile } = useAuth();
+  useKeepShift(profile);
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const navItems = navItemsFor(profile.role);
@@ -47,7 +50,7 @@ export default function Layout() {
   const activeItem = navItems.find((item) => item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const primaryPaths = profile.role === 'owner'
     ? ['/', '/pos', '/utang']
-    : ['/pos', '/utang', '/products'];
+    : ['/pos', '/products', '/utang'];
   const primaryItems = primaryPaths.map((to) => navItems.find((item) => item.to === to)).filter(Boolean);
   const moreItems = navItems.filter((item) => item.to !== '/account' && !primaryPaths.includes(item.to));
   const moreActive = moreItems.some((item) => item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
