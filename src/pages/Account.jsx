@@ -10,6 +10,7 @@ import { pendingSales } from '../lib/offlineSales.js';
 import PinInput, { pinOk } from '../components/PinInput.jsx';
 import BackupCard from '../components/BackupCard.jsx';
 import ManageCashiers from '../components/ManageCashiers.jsx';
+import SwitchCashier from '../components/SwitchCashier.jsx';
 import { Spin } from '../components/Ui.jsx';
 
 function ChangePassword() {
@@ -88,6 +89,7 @@ export default function Account() {
         <div className="mb-3">{isOwner ? 'Owner' : 'Cashier'} · {profile.store_name}</div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-outline btn-error" onClick={() => signOut()}>Sign out</button>
+          <span className="contents sm:hidden"><SwitchCashier className="btn btn-outline" /></span>
           <button className="btn btn-ghost" disabled={offline} onClick={() => signOut({ everywhere: true })}>Sign out on all devices</button>
         </div>
       </div></div>

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { BellRing, CircleCheck, TriangleAlert, WifiOff } from 'lucide-react';
+import { BellRing, CircleCheck, LoaderCircle, TriangleAlert, WifiOff } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { DEMO } from '../demo/mode.js';
 import { useOffline } from '../lib/hooks.js';
 import { startedToday, startShift } from '../lib/shift.js';
-import { Spin } from './Ui.jsx';
 
 const NOTES = {
-  sending: { text: 'Telling the owner that you started…' },
+  sending: { icon: LoaderCircle, text: 'Telling the owner that you started…' },
   told: { icon: CircleCheck, text: 'The owner was emailed that you started selling.' },
   later: { icon: WifiOff, text: 'No internet. The owner will be emailed when it is back.' },
   failed: { icon: TriangleAlert, text: 'The email to the owner was not sent. Please tell them yourself. You can keep selling.' },
@@ -46,7 +45,7 @@ function Gate({ profile, children }) {
   return (
     <>
       <div className="offline-bars" role="status">{shown && <p className={`offline-bar${note === 'failed' || note === 'later' ? ' is-offline' : ''}`}>
-        {Icon ? <Icon className="size-5" aria-hidden="true" /> : <Spin />}<span>{shown.text}</span>
+        <Icon className={`size-5 shrink-0${note === 'sending' ? ' animate-spin' : ''}`} aria-hidden="true" /><span>{shown.text}</span>
         {note !== 'sending' && <button type="button" onClick={() => setNote(null)}>OK</button>}</p>}</div>
       {children}
     </>

@@ -54,7 +54,7 @@ const sections = [
       'To cancel a wrong sale, open it and choose Void sale. Cashiers need the owner to type their PIN.',
       'When you take cash home or pay a supplier from the drawer, record it in Cash & Expenses with Cash in or out, so the count stays correct.',
       'The owner can download a backup of all records in My account. Do this every week and keep the file in a safe place.',
-      'Set a PIN in My account. Cashiers can then use Switch on a shared phone without typing a password.',
+      'Set a PIN in My account. Cashiers can then use Switch on a shared phone without typing a password. On a phone, Switch is in My account, beside Sign out.',
       'Use the Account page to manage store owner account details. Keep sign-in information private and ask the owner for help when account access needs to change.',
     ],
   },

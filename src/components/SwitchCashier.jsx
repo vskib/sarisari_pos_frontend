@@ -49,8 +49,8 @@ function SwitchModal({ cashiers, onClose }) {
   );
 }
 
-/** Shown only when someone else can be switched to. */
-export default function SwitchCashier() {
+/** Shown only when someone else can be switched to. In the top bar, or on phones in My account beside Sign out. */
+export default function SwitchCashier({ className = 'app-switch' }) {
   const { profile } = useAuth();
   const offline = useOffline();
   const staff = useFetch(() => api('/api/staff/pins'), [profile.id]);
@@ -63,7 +63,7 @@ export default function SwitchCashier() {
   if (cashiers.length === 0) return null;
   return (
     <>
-      <button type="button" className="app-switch" onClick={() => setOpen(true)} disabled={offline} title={offline ? 'Needs internet' : undefined}>
+      <button type="button" className={className} onClick={() => setOpen(true)} disabled={offline} title={offline ? 'Needs internet' : undefined}>
         <UsersRound className="size-4" aria-hidden="true" /><span>Switch<span className="sr-only"> cashier</span></span>
       </button>
       {open && <SwitchModal cashiers={cashiers} onClose={() => setOpen(false)} />}
