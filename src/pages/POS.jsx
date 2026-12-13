@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { isAmbiguous } from '../lib/checkout.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
-import { addCustomItem, addProduct, refreshCart, setQty, removeLine, cartTotal, cartCount, toCheckoutItems } from '../lib/cart.js';
+import { MAX_QTY, addCustomItem, addProduct, refreshCart, setQty, removeLine, cartTotal, cartCount, toCheckoutItems } from '../lib/cart.js';
 import { pesos, parsePesos, centavosToInput } from '../lib/money.js';
 import { categoryColor } from '../lib/categoryColor.js';
 import { sway } from '../lib/sway.js';
@@ -39,11 +39,11 @@ function readPendingAttempt(storageKey) {
       && typeof value?.cashText === 'string'
       && Array.isArray(value?.items) && value.items.length > 0 && value.items.length <= 100
       && value.items.every((item) => (typeof item.product_id === 'string' && Number.isInteger(item.qty) && item.qty > 0)
-        || (typeof item.custom_name === 'string' && Number.isInteger(item.custom_amount_centavos) && item.custom_amount_centavos > 0))
+        || (typeof item.custom_name === 'string' && Number.isInteger(item.custom_amount_centavos) && item.custom_amount_centavos > 0
+          && (item.custom_qty === undefined || (Number.isInteger(item.custom_qty) && item.custom_qty > 0))))
       && Array.isArray(value?.cart) && value.cart.length === value.items.length
       && value.cart.every((item) => typeof item.product_id === 'string' && Number.isInteger(item.qty) && item.qty > 0
-        && typeof item.name === 'string' && Number.isInteger(item.price_centavos)
-        && (item.custom !== true || item.qty === 1))
+        && typeof item.name === 'string' && Number.isInteger(item.price_centavos))
       && (value.paymentMethod === undefined || ['cash', 'ewallet', 'utang'].includes(value.paymentMethod))
       && (value.customerId == null || typeof value.customerId === 'string');
     if (valid) return { ...value, paymentMethod: value.paymentMethod ?? 'cash', customerId: value.customerId ?? null };
@@ -90,6 +90,7 @@ export default function POS() {
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customAmount, setCustomAmount] = useState('');
+  const [customQty, setCustomQty] = useState('1');
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerAddress, setNewCustomerAddress] = useState('');
@@ -176,7 +177,7 @@ export default function POS() {
   };
   const changeQty = (l, qty) => {
     if (locked || !Number.isInteger(qty)) return;
-    if (qty > l.stock) setMessage({ kind: 'warning', text: l.sale_mode === 'bundle'
+    if (!l.custom && qty > l.stock) setMessage({ kind: 'warning', text: l.sale_mode === 'bundle'
       ? `Only ${l.stock} bundles of ${l.name} remain in stock.`
       : `Only ${l.stock} ${l.name} remain in stock.` });
     setCart((c) => setQty(c, l.product_id, qty));
@@ -208,8 +209,10 @@ export default function POS() {
       setMessage({ kind: 'warning', text: 'Enter the item name and its price, such as 12 or 12.50.' });
       return;
     }
-    setCart((current) => addCustomItem(current, customName.trim(), amount));
-    setCustomName(''); setCustomAmount(''); setCustomOpen(false); setMessage(null);
+    const qty = Number(customQty);
+    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return;   // the form already asks for a whole number
+    setCart((current) => addCustomItem(current, customName.trim(), amount, qty));
+    setCustomName(''); setCustomAmount(''); setCustomQty('1'); setCustomOpen(false); setMessage(null);
   };
   const createCustomer = async (event) => {
     event.preventDefault();
@@ -503,16 +506,16 @@ export default function POS() {
                     <div className="flex items-baseline justify-between gap-3">
                       <strong className="min-w-0 text-sm font-semibold">{l.name}</strong>
                       <span className="shrink-0 text-xs text-base-content/60 tabular-nums">
-                        {l.custom ? 'Custom price' : l.sale_mode === 'bundle' ? `${pesos(l.price_centavos)} / bundle of ${l.units_per_sale}` : `${pesos(l.price_centavos)} each`}
+                        {l.sale_mode === 'bundle' ? `${pesos(l.price_centavos)} / bundle of ${l.units_per_sale}` : `${pesos(l.price_centavos)} each`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {l.custom ? <span className="text-sm text-base-content/60 tabular-nums">Qty 1</span> : <div className="join">
+                      <div className="join">
                         <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Decrease ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty - 1)}><Minus className="size-4" aria-hidden="true" /></button>
                         <input className="pos-quantity-input input input-bordered join-item text-center" inputMode="numeric" aria-label={`Quantity of ${l.name}`} value={qtyDraft?.id === l.product_id ? qtyDraft.text : l.qty} disabled={locked}
                           onChange={(e) => typeQty(l, e.target.value)} onBlur={() => setQtyDraft(null)} />
                         <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Increase ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty + 1)}><Plus className="size-4" aria-hidden="true" /></button>
-                      </div>}
+                      </div>
                       <strong className="money ms-auto text-sm">{pesos(l.price_centavos * l.qty)}</strong>
                       <button type="button" className="btn btn-sm btn-ghost px-2 text-error" aria-label={`Remove ${l.name}`} disabled={locked}
                         onClick={() => setCart((c) => removeLine(c, l.product_id))}><X className="size-4" aria-hidden="true" /></button>
@@ -629,11 +632,13 @@ export default function POS() {
         footer={<><button className="btn btn-outline btn-secondary" type="button" onClick={() => setCustomOpen(false)}>Cancel</button>
           <button className="btn btn-primary" type="submit" form="custom-item-form">Add to order</button></>}>
         <form id="custom-item-form" onSubmit={addCustom}>
-          <p className="mb-3 text-sm text-base-content/60">For weighed goods, garlic, ice, or repacked products without barcodes. This one-time item will not change your recorded stock.</p>
+          <p className="mb-3 text-sm text-base-content/60">For weighed goods, garlic, ice, or repacked products without barcodes. For weighed goods, enter the total price and keep the quantity at 1. This one-time item will not change your recorded stock.</p>
           <label className="label-text mb-1 block font-medium" htmlFor="custom-item-name">Item name</label>
           <input id="custom-item-name" className="input input-bordered mb-3 w-full" value={customName} onChange={(e) => setCustomName(e.target.value)} maxLength={120} required autoFocus />
-          <label className="label-text mb-1 block font-medium" htmlFor="custom-item-amount">Custom total price (₱)</label>
-          <input id="custom-item-amount" className="input input-bordered w-full" inputMode="decimal" placeholder="0.00" value={customAmount} onChange={(e) => setCustomAmount(e.target.value)} required />
+          <label className="label-text mb-1 block font-medium" htmlFor="custom-item-amount">Price each (₱)</label>
+          <input id="custom-item-amount" className="input input-bordered mb-3 w-full" inputMode="decimal" placeholder="0.00" value={customAmount} onChange={(e) => setCustomAmount(e.target.value)} required />
+          <label className="label-text mb-1 block font-medium" htmlFor="custom-item-qty">Quantity</label>
+          <input id="custom-item-qty" className="input input-bordered w-full" type="number" inputMode="numeric" min="1" max={MAX_QTY} step="1" value={customQty} onChange={(e) => setCustomQty(e.target.value)} required />
         </form>
       </Modal>}
       {newCustomerOpen && <Modal title="Add customer to Utang list" onClose={() => !newCustomerBusy && setNewCustomerOpen(false)}

@@ -52,6 +52,28 @@ describe('POS order', () => {
     expect(screen.getByLabelText('Utang customer')).toHaveValue('');
   });
 
+  it('sells several of a custom item and lets the quantity be changed in the order', async () => {
+    apiMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<POS />);
+    await user.click(screen.getByRole('button', { name: 'Custom item' }));
+    fireEvent.change(screen.getByLabelText('Item name'), { target: { value: 'Ice' } });
+    fireEvent.change(screen.getByLabelText('Price each (₱)'), { target: { value: '5' } });
+    expect(screen.getByLabelText('Quantity')).toHaveValue(1);
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } });
+    await user.click(screen.getByRole('button', { name: 'Add to order' }));
+    expect(screen.getByTestId('total')).toHaveTextContent('₱15.00');
+    await user.click(screen.getByRole('button', { name: 'Increase Ice' }));
+    expect(screen.getByTestId('total')).toHaveTextContent('₱20.00');
+    fireEvent.change(screen.getByLabelText('Quantity of Ice'), { target: { value: '12' } });
+    expect(screen.getByTestId('total')).toHaveTextContent('₱60.00');
+    await user.click(screen.getByRole('button', { name: 'Exact' }));
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    expect(apiMock.mock.calls[0][1].body).toMatchObject({
+      items: [{ custom_name: 'Ice', custom_amount_centavos: 500, custom_qty: 12 }], cash_received_centavos: 6000,
+    });
+  });
+
   it('keeps an unfinished order when the person leaves the page, with today’s price', async () => {
     const user = userEvent.setup();
     const first = render(<POS />);

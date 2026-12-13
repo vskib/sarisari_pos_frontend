@@ -1,4 +1,5 @@
 // Pure cart helpers. Totals here are for DISPLAY only; the server recalculates every price and total.
+export const MAX_QTY = 9999;
 export const addProduct = (cart, p) => {
   const unitsPerSale = p.sale_mode === 'bundle' ? p.pack_size : 1;
   const available = Math.floor(p.stock_qty / unitsPerSale);
@@ -10,14 +11,15 @@ export const addProduct = (cart, p) => {
     stock: available, sale_mode: p.sale_mode ?? 'individual', units_per_sale: unitsPerSale,
   }];
 };
-export const addCustomItem = (cart, name, amount) => [
+/** `price` is for one; the line total is price x quantity. Custom items have no stock to run out of. */
+export const addCustomItem = (cart, name, price, qty = 1) => [
   ...cart,
   {
     product_id: `custom:${crypto.randomUUID()}`,
     name,
-    price_centavos: amount,
-    qty: 1,
-    stock: 1,
+    price_centavos: price,
+    qty,
+    stock: MAX_QTY,
     sale_mode: 'individual',
     units_per_sale: 1,
     custom: true,
@@ -28,7 +30,7 @@ export const addCustomItem = (cart, name, amount) => [
 export const setQty = (cart, id, qty) => {
   if (!Number.isInteger(qty)) return cart;
   if (qty <= 0) return removeLine(cart, id);
-  return cart.map((l) => (l.product_id === id ? { ...l, qty: Math.min(qty, l.stock, 9999) } : l));
+  return cart.map((l) => (l.product_id === id ? { ...l, qty: Math.min(qty, l.custom ? MAX_QTY : l.stock, MAX_QTY) } : l));
 };
 /** Brings a kept order up to date with today's prices and stock. `gone` lists what can no longer be sold. */
 export function refreshCart(cart, products) {
@@ -49,7 +51,7 @@ export function refreshCart(cart, products) {
 export const removeLine = (cart, id) => cart.filter((l) => l.product_id !== id);
 export const cartTotal = (cart) => cart.reduce((sum, l) => sum + l.price_centavos * l.qty, 0);
 export const cartCount = (cart) => cart.reduce((sum, l) => sum + l.qty, 0);
-/** Exactly what is sent to the server: ids and quantities only. No prices, no totals. */
+/** Exactly what is sent to the server: ids and quantities only, plus the price of one for custom items. No totals. */
 export const toCheckoutItems = (cart) => cart.map((line) => line.custom
-  ? { custom_name: line.name, custom_amount_centavos: line.price_centavos }
+  ? { custom_name: line.name, custom_amount_centavos: line.price_centavos, ...(line.qty > 1 && { custom_qty: line.qty }) }
   : { product_id: line.product_id, qty: line.qty });

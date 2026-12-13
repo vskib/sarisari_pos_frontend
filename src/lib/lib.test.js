@@ -70,6 +70,15 @@ describe('cart', () => {
     expect(cartTotal(c)).toBe(2750);
     expect(toCheckoutItems(c)).toEqual([{ custom_name: 'Bawang (timbang)', custom_amount_centavos: 2750 }]);
   });
+  it('multiplies custom items by their quantity, which can be edited in the order', () => {
+    let c = addCustomItem([], 'Ice', 500, 3);
+    expect(cartTotal(c)).toBe(1500);
+    expect(toCheckoutItems(c)).toEqual([{ custom_name: 'Ice', custom_amount_centavos: 500, custom_qty: 3 }]);
+    c = setQty(c, c[0].product_id, 12);
+    expect(cartTotal(c)).toBe(6000);
+    expect(setQty([{ ...c[0], stock: 1 }], c[0].product_id, 2)[0].qty).toBe(2);   // an order kept by the older app
+    expect(setQty(c, c[0].product_id, 0)).toEqual([]);
+  });
 });
 
 describe('isAmbiguous (was the sale possibly saved?)', () => {
