@@ -1,4 +1,5 @@
 import { DEMO, DEMO_MESSAGE } from '../demo/mode.js';
+import { isPhoto } from './photoType.js';
 import { supabase } from './supabase.js';
 
 export const MAX_PRODUCT_IMAGE_SIZE = 25 * 1024 * 1024;   // what a phone camera can make; it is shrunk before uploading
@@ -39,6 +40,7 @@ export async function shrinkImage(file) {
 
 export async function uploadProductImage(original) {
   if (DEMO) throw new Error(DEMO_MESSAGE);
+  if (!await isPhoto(original)) throw new Error('That file is not a JPG, PNG, or WebP photo. Choose another photo.');
   const file = PRODUCT_IMAGE_TYPES.includes(original.type) ? await shrinkImage(original) : original;
   const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
   if (!extension) throw new Error('Choose a JPG, PNG, or WebP photo.');

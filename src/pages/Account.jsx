@@ -53,7 +53,7 @@ function PinCard({ isOwner }) {
       setPin(''); setMsg({ kind: 'success', text: 'PIN saved.' });
       status.reload();
       window.dispatchEvent(new Event('staff-pins-update'));
-    } catch (err) { setMsg({ kind: 'error', text: err.message }); }
+    } catch (err) { setMsg({ kind: 'error', text: err.fields?.[0]?.message ?? err.message }); }
     setBusy(false);
   };
   return (

@@ -44,10 +44,31 @@ const offlineCopy = () => ({
   },
 });
 
+/**
+ * Tells browsers to run only this website's own code, and to send data only to its API and Supabase. If a script ever got
+ * into a name or note, it would not run and could not send the sign-in away. Only in the build: Vite's dev server needs more.
+ */
+const contentPolicy = (env) => ({
+  name: 'content-policy',
+  apply: 'build',
+  transformIndexHtml() {
+    const origin = (key) => { try { return new URL(env[key]).origin; } catch { return ''; } };
+    const [api, supabase] = [origin('VITE_API_URL'), origin('VITE_SUPABASE_URL')];
+    const content = [
+      "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+      `img-src 'self' data: blob: ${supabase}`, `connect-src 'self' ${api} ${supabase}`,
+      "worker-src 'self' blob:",   // the Excel writer makes its own worker
+      "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'self'",
+    ].map((rule) => rule.trim()).join('; ');
+    return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }];
+  },
+});
+
 export default defineConfig(({ mode }) => {
-  assertNoSecretsInBrowserEnv(loadEnv(mode, process.cwd(), ''));
+  const env = loadEnv(mode, process.cwd(), '');
+  assertNoSecretsInBrowserEnv(env);
   return {
-    plugins: [react(), tailwindcss(), offlineCopy()],
+    plugins: [react(), tailwindcss(), offlineCopy(), contentPolicy(env)],
     build: { sourcemap: false, chunkSizeWarningLimit: 600 },
     // Integration tests import the sibling backend's local harness.
     server: { fs: { allow: ['..'] } },

@@ -43,5 +43,8 @@ it('says whether the cash is short or over, and skips kinds it does not know', (
   expect(words({ ...cash, counted_centavos: 10_500 }).title).toBe('Cash is over by ₱5.00');
   expect(words({ type: 'wrong_pins', name: 'Ana', count: 4, purpose: 'void' })).toMatchObject({ title: '4 wrong PIN tries on Ana’s account', detail: 'Someone typed your PIN wrong to void a sale' });
   expect(words({ type: 'after_hours_opened', name: 'Ana' }).title).toBe('Ana’s account was opened after hours');
+  const offline = { sale_id: 's9', name: 'Ana', total_centavos: 2000 };
+  expect(words({ ...offline, type: 'offline_price' })).toMatchObject({ title: 'Check a ₱20.00 offline sale by Ana', to: '/sales', state: { saleId: 's9' } });
+  expect(words({ ...offline, type: 'offline_limit' }).title).toBe('Ana’s offline Utang sale went over the limit');
   expect(words({ type: 'something_new' })).toBeNull();
 });

@@ -13,6 +13,10 @@ The Supabase service role key belongs only in the backend environment. Never put
 
 Apply `../supabase/migrations/002_add_product_images.sql` to the Supabase project before using product images. It adds the `image_path` column, creates the public `product-images` bucket (5 MB maximum; JPG, PNG, and WebP), and restricts uploads and deletes to active owners. Photos are shrunk to 800 pixels in the browser before they are uploaded.
 
+## Website security
+
+`npm run build` adds a Content-Security-Policy to `index.html`, so the website runs only its own code and talks only to `VITE_API_URL` and `VITE_SUPABASE_URL`. A new outside service must be added to `contentPolicy` in `vite.config.js`. `vercel.json` adds the headers that a page cannot set for itself, such as refusing to open inside another website; another host needs the same headers.
+
 ## Public demo
 
 **Try the demo** on the landing page opens `/?demo=owner` or `/?demo=cashier`. It shows a made-up store from `src/demo/data.js`, never contacts the API or Supabase, and refuses every change. When an API response changes shape, change the demo data too.
@@ -31,7 +35,7 @@ Next, the POS asks whoever sells first that day, the owner too, for the **openin
 
 Cashier accounts work from 5:00 AM to midnight, Philippine time (`CASHIER_HOURS` in the backend). After that the owner’s PIN opens a cashier’s account for one hour on that device.
 
-The owner’s bell lists the last 7 days: cashiers who started, voids by others, cash counts that do not match, products that ran out, 3 or more wrong PIN tries in a day, and cashier accounts opened after hours (`/api/notifications`). Which ones were seen is remembered on each device.
+The owner’s bell lists the last 7 days: cashiers who started, voids by others, cash counts that do not match, products that ran out, 3 or more wrong PIN tries in a day, cashier accounts opened after hours, and sales made without internet that are below the list price or over the Utang limit (`/api/notifications`). Which ones were seen is remembered on each device.
 
 **Forgot password** needs three settings in Supabase under Authentication: the website address as Site URL (URL Configuration), a custom SMTP sender, and the "Reset password" email template from `supabase/email/reset-password.html`. Selling without internet uses the service worker that `npm run build` writes to `dist/sw.js`; it is not active in `npm run dev`.
 

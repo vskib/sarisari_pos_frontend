@@ -33,6 +33,8 @@ export function describe(row) {
     }
     case 'wrong_pins': return { icon: TriangleAlert, title: `${row.count} wrong PIN tries on ${row.name}’s account`, detail: PIN_USE[row.purpose], to: '/account' };
     case 'after_hours_opened': return { icon: KeyRound, title: `${row.name}’s account was opened after hours`, detail: 'If this was not you, change your PIN now', to: '/account' };
+    case 'offline_price': return { icon: TriangleAlert, title: `Check a ${pesos(row.total_centavos)} offline sale by ${row.name}`, detail: 'A price or bundle size does not match your product list', to: '/sales', state: { saleId: row.sale_id } };
+    case 'offline_limit': return { icon: TriangleAlert, title: `${row.name}’s offline Utang sale went over the limit`, detail: `${pesos(row.total_centavos)} sale made without internet`, to: '/sales', state: { saleId: row.sale_id } };
     default: return null;   // a kind that this version of the app does not know yet
   }
 }
