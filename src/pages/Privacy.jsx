@@ -43,7 +43,7 @@ const text = {
     intro: 'This is the app that the store uses. This page says what the app saves about customers who have Utang, and why.',
     sections: [
       ['What the app saves', [
-        'If you have Utang: your name, your nickname or address if you gave one, what you bought on Utang, your limit, and your payments.',
+        'If you have Utang: your name, your nickname or address if you gave one, what you bought on Utang, what you already owed before the store used the app, your limit, and your payments.',
         'If you pay by cash or e-wallet, your name is not saved.',
       ]],
       ['Why the store needs it', [

@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { todayYmd } from './format.js';
 import { fetchAllProducts } from './products.js';
 
 // The last product list and Utang list seen on this device, so selling can go on without internet.
@@ -69,5 +70,18 @@ export function applyOfflineSale(sale) {
     ? { ...product, stock_qty: Math.max(0, product.stock_qty - sold.get(product.id)) } : product)));
   const customers = sale.payment_method === 'utang' && read(CUSTOMERS_KEY);
   if (customers) write(CUSTOMERS_KEY, customers.map((customer) => (customer.id === sale.customer_id
-    ? { ...customer, outstanding_centavos: Number(customer.outstanding_centavos) + sale.receipt.total_centavos } : customer)));
+    ? {
+      ...customer, outstanding_centavos: Number(customer.outstanding_centavos) + sale.receipt.total_centavos,
+      oldest_unpaid_on: customer.oldest_unpaid_on ?? todayYmd(),
+    } : customer)));
+}
+
+/** The same for a payment. Which sales it pays is only known after the upload, so the unpaid days stay unless all is paid. */
+export function applyOfflinePayment(customerId, amount) {
+  const customers = read(CUSTOMERS_KEY);
+  if (customers) write(CUSTOMERS_KEY, customers.map((customer) => {
+    if (customer.id !== customerId) return customer;
+    const outstanding_centavos = Math.max(0, Number(customer.outstanding_centavos) - amount);
+    return { ...customer, outstanding_centavos, oldest_unpaid_on: outstanding_centavos ? customer.oldest_unpaid_on : null };
+  }));
 }

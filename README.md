@@ -35,6 +35,12 @@ The owner’s bell lists the last 7 days: cashiers who started, voids by others,
 
 The POS records favorites and fast-moving item counts in the current cashier's browser storage. Favorites are starred manually; fast-moving items rank products sold on that device.
 
+## Utang and deliveries
+
+Utang payments for everything a customer owes also work without internet. They wait on the device like sales and upload after them (`src/lib/offlineSales.js`). “Pay only this sale” and old balances need internet.
+
+**Total paid** on a new delivery sets the product’s cost to what one piece of that delivery cost. Past sales keep the cost they had. A profit under 10% of the price is marked as small (`src/lib/delivery.js`).
+
 ## Sign-in and user agreement
 
 Selecting **Remember me** keeps the sign-in session in browser storage across restarts. Without it, the session is limited to the current browser tab. Sign-in requires accepting the User Agreement draft shown in the app; the store operator should review and customize the draft before treating it as final terms.

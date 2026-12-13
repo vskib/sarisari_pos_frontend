@@ -1,29 +1,15 @@
 import { api } from './api.js';
 import { applyOfflineSale } from './offlineCatalog.js';
+import { pendingPayments, refusePayment, removeOfflinePayment } from './offlinePayments.js';
+import { createQueue, keepStorage } from './offlineQueue.js';
 
-// Sales made without internet wait here until they are uploaded. Each sale has its own storage entry, so two open
-// tabs can never overwrite each other's sales. The server saves a sale once, however often it is sent.
-const PREFIX = 'tindahan.offline-sale:';
-const listeners = new Set();
-let snapshot = null;
+// Sales made without internet wait here until they are uploaded. The server saves a sale once, however often it is sent.
+const queue = createQueue('tindahan.offline-sale:', 'sold_at');
 let running = null;
-
-const changed = () => { snapshot = null; listeners.forEach((listener) => listener()); };
-export const subscribeSales = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
-if (typeof window !== 'undefined') window.addEventListener('storage', (event) => { if (!event.key || event.key.startsWith(PREFIX)) changed(); });
-
 /** Every sale waiting on this device, oldest first. */
-export function pendingSales() {
-  if (snapshot) return snapshot;
-  const found = [];
-  for (let i = 0; i < window.localStorage.length; i += 1) {
-    const key = window.localStorage.key(i);
-    if (!key.startsWith(PREFIX)) continue;
-    try { found.push(JSON.parse(window.localStorage.getItem(key))); } catch { /* not one of ours */ }
-  }
-  snapshot = found.sort((a, b) => a.sold_at.localeCompare(b.sold_at));
-  return snapshot;
-}
+export const pendingSales = queue.list;
+export const subscribeSales = queue.subscribe;
+export const removeOfflineSale = queue.remove;
 
 /** Saves a finished checkout on this device. Throws when the device refuses to store it. */
 export function saveOfflineSale({ key, cart, cash, paymentMethod, customerId, soldAt }, { profile, customer }) {
@@ -45,32 +31,40 @@ export function saveOfflineSale({ key, cart, cash, paymentMethod, customerId, so
       line_total_centavos: item.unit_price_centavos * item.qty, sale_unit: item.units_per_sale > 1 ? 'pack' : 'piece', units_per_sale: item.units_per_sale,
     })),
   };
-  const isNew = window.localStorage.getItem(PREFIX + key) === null;
-  window.localStorage.setItem(PREFIX + key, JSON.stringify(sale));
-  navigator.storage?.persist?.().catch(() => {});   // asks the browser not to clear this when space runs low
+  const isNew = !queue.has(key);
+  queue.put(sale);
+  keepStorage();
   if (isNew) applyOfflineSale(sale);
-  changed();
   return sale.receipt;
 }
 
-export function removeOfflineSale(key) { window.localStorage.removeItem(PREFIX + key); changed(); }
+const sendSale = ({ key, sold_at, items, cash_received_centavos, payment_method, customer_id }) => api('/api/checkout/offline', {
+  method: 'POST', body: { idempotency_key: key, sold_at, items, cash_received_centavos, payment_method, customer_id },
+});
+const sendPayment = ({ key, customer_id, amount_centavos, payment_method, paid_at }) => api(`/api/customers/${customer_id}/payments/offline`, {
+  method: 'POST', body: { idempotency_key: key, amount_centavos, payment_method, paid_at },
+});
 
 async function upload(cashierId, retryRefused) {
   let uploaded = 0;
-  for (const sale of pendingSales().filter((row) => row.cashier_id === cashierId && (retryRefused || !row.error))) {
-    try {
-      const { key, sold_at, items, cash_received_centavos, payment_method, customer_id } = sale;
-      await api('/api/checkout/offline', { method: 'POST', body: {
-        idempotency_key: key, sold_at, items, cash_received_centavos, payment_method, customer_id,
-      } });
-      removeOfflineSale(key);
-      uploaded += 1;
-    } catch (error) {
-      // Only a clear "no" about this sale needs a person. No internet, a busy server or an ended sign-in: try again later.
-      if (![400, 404, 409, 422].includes(error.status)) break;
-      window.localStorage.setItem(PREFIX + sale.key, JSON.stringify({ ...sale, error: error.message }));
-      changed();
+  /** Sends one kind of record. False means stop: the rest has to wait too. */
+  const sendAll = async (rows, send, remove, refuse) => {
+    for (const row of rows.filter((one) => one.cashier_id === cashierId && (retryRefused || !one.error))) {
+      try {
+        await send(row);
+        remove(row.key);
+        uploaded += 1;
+      } catch (error) {
+        // Only a clear "no" about this record needs a person. No internet, a busy server or an ended sign-in: try again later.
+        if (![400, 404, 409, 422].includes(error.status)) return false;
+        refuse(row, error.message);
+      }
     }
+    return true;
+  };
+  // Sales first: a payment may be for Utang that is still waiting here.
+  if (await sendAll(pendingSales(), sendSale, removeOfflineSale, (sale, error) => queue.put({ ...sale, error }))) {
+    await sendAll(pendingPayments(), sendPayment, removeOfflinePayment, refusePayment);
   }
   if (uploaded) {
     window.dispatchEvent(new Event('offline-sales-uploaded'));
@@ -79,7 +73,13 @@ async function upload(cashierId, retryRefused) {
   return uploaded;
 }
 
-/** Uploads this person's waiting sales, one at a time. */
+const count = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : null);
+/** "2 sales and 1 Utang payment", or an empty text when there is nothing. */
+export const describeWaiting = (sales, payments) => [count(sales, 'sale', 'sales'), count(payments, 'Utang payment', 'Utang payments')].filter(Boolean).join(' and ');
+/** What this person still has waiting on this device, in words. */
+export const waitingFor = (cashierId) => describeWaiting(...[pendingSales(), pendingPayments()].map((rows) => rows.filter((row) => row.cashier_id === cashierId).length));
+
+/** Uploads this person's waiting sales and Utang payments, one at a time. */
 export function uploadOfflineSales(cashierId, { retryRefused = false } = {}) {
   running ??= upload(cashierId, retryRefused).finally(() => { running = null; });
   return running;

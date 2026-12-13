@@ -16,6 +16,7 @@ import { isOffline } from '../lib/connection.js';
 import { formatDay, todayYmd } from '../lib/format.js';
 import Receipt from '../components/Receipt.jsx';
 import Modal from '../components/Modal.jsx';
+import CashierLimitNote from '../components/CashierLimitNote.jsx';
 import PrivacyReminder from '../components/PrivacyReminder.jsx';
 import BarcodeScanner, { useHidBarcodeScanner } from '../components/BarcodeScanner.jsx';
 import ScannerStatus from '../components/ScannerStatus.jsx';
@@ -55,7 +56,7 @@ function readPendingAttempt(storageKey) {
 const isExpired = (product) => Boolean(product.expiry_date) && product.expiry_date < todayYmd();
 
 export default function POS() {
-  const { profile } = useAuth();
+  const { profile, isOwner } = useAuth();
   const storageKey = profile?.id ? `che-tindahan:pending-checkout:${profile.id}` : null;
   const [restoredAttempt] = useState(() => readPendingAttempt(storageKey));
   // An order that was started and not finished, for example to look something up on another page.
@@ -235,7 +236,7 @@ export default function POS() {
         body: {
           name: newCustomerName.trim(),
           nickname_address: newCustomerAddress.trim(),
-          credit_limit_centavos: creditLimit,
+          ...(isOwner && { credit_limit_centavos: creditLimit }),
         },
       });
       setCustomerId(data.id);
@@ -659,9 +660,11 @@ export default function POS() {
           <label className="label-text mb-1 block font-medium" htmlFor="pos-customer-address">Nickname / address (optional)</label>
           <input id="pos-customer-address" className="input input-bordered mb-3 w-full" value={newCustomerAddress}
             onChange={(e) => setNewCustomerAddress(e.target.value)} maxLength={160} />
-          <label className="label-text mb-1 block font-medium" htmlFor="pos-customer-limit">Utang limit (₱, optional)</label>
-          <input id="pos-customer-limit" className="input input-bordered w-full" inputMode="decimal" value={newCustomerLimit}
-            onChange={(e) => setNewCustomerLimit(e.target.value)} placeholder="No limit" />
+          {isOwner ? <>
+            <label className="label-text mb-1 block font-medium" htmlFor="pos-customer-limit">Utang limit (₱, optional)</label>
+            <input id="pos-customer-limit" className="input input-bordered w-full" inputMode="decimal" value={newCustomerLimit}
+              onChange={(e) => setNewCustomerLimit(e.target.value)} placeholder="No limit" />
+          </> : <CashierLimitNote />}
           <PrivacyReminder />
         </form>
       </Modal>}

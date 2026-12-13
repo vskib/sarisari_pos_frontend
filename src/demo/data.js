@@ -34,7 +34,7 @@ const CUSTOMERS = [
   ['Aling Nena', 'Beside the chapel', 1000], ['Mang Tonyo', 'Tricycle driver', 800], ['Cora Villanueva', 'Blue gate', 800],
   ['Jun-jun Ramos', 'Basketball court', 600], ['Ate Liza', '', null],
 ];
-const EXPENSES = [[1, 'Plastic bags', 85], [4, 'Electric bill', 780], [9, 'Delivery tricycle', 120], [13, 'Prepaid internet', 299], [20, 'Water bill', 240], [27, 'Permit photocopy', 35]];
+const EXPENSES = [[1, 'Plastic bags', 85], [4, 'Electric bill', 780], [9, 'Delivery tricycle', 120], [13, 'Prepaid internet', 299, 'ewallet'], [20, 'Water bill', 240], [27, 'Permit photocopy', 35]];
 
 /** The same numbers every time, so the owner view and the cashier view show the same store. */
 function randomFrom(seed) {
@@ -161,11 +161,12 @@ function buildStore() {
   }));
   const sales = makeSales(today, now, products, customers);
   const store = {
-    today, products, customers, sales: sales.sort(byNewest),
+    today, products, customers, oldBalances: [{ id: 'demo-old-1', customer_id: 'demo-customer-5', amount_centavos: 35_000, owed_since: addDays(today, -62), created_by: OWNER.id, created_at: isoOf(now - 50 * DAY_MS) }],
+    sales: sales.sort(byNewest),
     payments: makePayments(today, now, customers, [...sales].reverse()).sort(byNewest),
     movements: makeMovements(products, sales).sort(byNewest),
-    expenses: EXPENSES.map(([back, description, amount], i) => ({
-      id: `demo-expense-${i + 1}`, expense_date: addDays(today, -back), description, amount_centavos: peso(amount), created_at: isoOf(now - back * DAY_MS),
+    expenses: EXPENSES.map(([back, description, amount, payment_method = 'cash'], i) => ({
+      id: `demo-expense-${i + 1}`, expense_date: addDays(today, -back), description, amount_centavos: peso(amount), payment_method, created_at: isoOf(now - back * DAY_MS),
     })),
   };
   store.cashDays = Array.from({ length: DAYS }, (_, i) => cashDay(store, addDays(today, i - DAYS + 1)));
@@ -186,7 +187,7 @@ function cashDay(store, date) {
     cash_sales_centavos: salesBy(sales, 'cash'), ewallet_sales_centavos: salesBy(sales, 'ewallet'), utang_charged_centavos: salesBy(sales, 'utang'),
     hulog_cash_centavos: paidBy(hulog, 'cash'), hulog_ewallet_centavos: paidBy(hulog, 'ewallet'),
     cash_refunds_centavos: sum(store.sales.filter((sale) => sale.void && dateOf(sale.void.voided_at) === date), (sale) => sale.void.refund_centavos),
-    cash_expenses_centavos: sum(store.expenses.filter((expense) => expense.expense_date === date), (expense) => expense.amount_centavos),
+    cash_expenses_centavos: sum(store.expenses.filter((expense) => expense.expense_date === date && expense.payment_method === 'cash'), (expense) => expense.amount_centavos),
     cash_added_centavos: 0, cash_taken_centavos: 0, movements: [],
   };
   const inDrawer = day.opening_cash_centavos + day.cash_sales_centavos + day.hulog_cash_centavos - day.cash_refunds_centavos - day.cash_expenses_centavos;
@@ -243,7 +244,14 @@ function creditOf(store, customer) {
     const paid_centavos = sum(payments, (payment) => payment.amount_centavos);
     return { ...inDetail(sale), payments, paid_centavos, balance_centavos: sale.total_centavos - paid_centavos };
   });
-  return { customer: { ...customer, outstanding_centavos: sum(sales, (sale) => sale.balance_centavos) }, sales };
+  // What they owed in the notebook, before the store used the app.
+  const old = store.oldBalances.filter((row) => row.customer_id === customer.id).map((row) => ({
+    id: row.id, kind: 'old_balance', txn_no: 'Old balance', created_at: `${row.owed_since}T00:00:00+08:00`, owed_since: row.owed_since,
+    total_centavos: row.amount_centavos, paid_centavos: 0, balance_centavos: row.amount_centavos, cashier: { full_name: OWNER.full_name }, items: [], payments: [],
+  }));
+  const history = [...sales, ...old];
+  const unpaid = history.filter((row) => row.balance_centavos > 0).map((row) => row.owed_since ?? dateOf(row.created_at)).sort();
+  return { customer: { ...customer, outstanding_centavos: sum(history, (row) => row.balance_centavos), oldest_unpaid_on: unpaid[0] ?? null }, sales: history };
 }
 
 function periodStart(date, period) {
@@ -325,6 +333,7 @@ const BACKUP = {
   sale_items: (store) => store.sales.flatMap((sale) => sale.items.map((item, i) => ({ id: `${sale.id}-${i + 1}`, sale_id: sale.id, ...withoutCost(item) }))),
   sale_voids: (store) => store.sales.filter((sale) => sale.void).map((sale) => ({ sale_id: sale.id, ...sale.void })),
   customers: (store) => store.customers,
+  customer_old_balances: (store) => store.oldBalances,
   credit_ledger: (store) => store.payments.map(without('cashier')),
   inventory_movements: (store) => store.movements.map((row) => ({ ...without('product', 'user')(row), product_id: row.product.id })),
   business_expenses: (store) => store.expenses,
@@ -350,6 +359,17 @@ function productSales(store) {
     categories: soldBy(real, (item) => categoryOf.get(item.product_id)).sort((a, b) => b.total_centavos - a.total_centavos)
       .map(({ key, qty_sold, total_centavos }) => ({ category: key, qty_sold, total_centavos })),
   };
+}
+
+/** The backend's src/shoppingList.js: two weeks of sales on top of the alert, in whole bundles. */
+function shoppingList(store) {
+  const sold = new Map(soldBy(within(store.sales, addDays(store.today, -29), store.today).filter(isRealSale), (item) => item.product_id).map((row) => [row.key, row.qty_sold]));
+  return lowStock(store).map((product) => {
+    const sold_qty = sold.get(product.id) ?? 0;
+    const needed = Math.max(1, product.low_stock_threshold + Math.ceil((sold_qty * 14) / 30) - product.stock_qty);
+    const { id, name, category, pack_size, stock_qty, cost_centavos } = product;
+    return { id, name, category, pack_size, stock_qty, cost_centavos, sold_qty, suggested_qty: pack_size ? Math.ceil(needed / pack_size) * pack_size : needed };
+  }).sort(byName);
 }
 
 /** Answers a GET request the way the API does, or undefined when there is nothing to show. */
@@ -426,6 +446,7 @@ export function demoGet(path, role) {
     backup: () => ({ data: BACKUP[id]?.(store) ?? [], next: null }),
     inventory: () => {
       if (id === 'movements') return paged(store.movements);
+      if (id === 'shopping-list') return wrap(shoppingList(store));
       if (id === 'low-stock') return { data: lowStock(store), total: lowStock(store).length };
       return wrap(id === 'expiring' && store.products.filter((row) => row.expiry_date && row.stock_qty > 0)
         .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date)).map((row) => ({ ...row, expired: row.expiry_date < store.today })));

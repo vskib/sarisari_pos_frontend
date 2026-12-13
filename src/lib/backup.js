@@ -8,7 +8,7 @@ import { money } from './salesReport.js';
 const SHEETS = {
   products: 'Products', product_costs: 'Product costs', product_categories: 'Categories',
   sales: 'Sales', sale_items: 'Sold items', sale_item_costs: 'Sold item costs', sale_voids: 'Voided sales',
-  customers: 'Utang customers', credit_ledger: 'Utang and payments', inventory_movements: 'Stock changes',
+  customers: 'Utang customers', credit_ledger: 'Utang and payments', customer_old_balances: 'Old Utang balances', inventory_movements: 'Stock changes',
   business_expenses: 'Expenses', cash_drawers: 'Cash counts', cash_movements: 'Cash in and out', profiles: 'Staff',
 };
 const LAST_KEY = 'tindahan.last-backup';

@@ -31,7 +31,7 @@ function cashSection(days, isOneDay) {
         ['Utang payments in cash', money(day.hulog_cash_centavos)],
         ['Cash added', money(day.cash_added_centavos)],
         ['Refunds', money(-day.cash_refunds_centavos)],
-        ['Business expenses', money(-day.cash_expenses_centavos)],
+        ['Expenses paid in cash', money(-day.cash_expenses_centavos)],
         ['Cash taken out', money(-day.cash_taken_centavos)],
         ['Cash there should be', money(day.expected_cash_centavos)],
         ['Cash counted', day.counted_cash_centavos == null ? null : money(day.counted_cash_centavos)],

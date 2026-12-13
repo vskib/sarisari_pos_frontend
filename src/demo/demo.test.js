@@ -48,6 +48,16 @@ it('has Utang that adds up and stays within the limit', () => {
   }
 });
 
+it('has an old balance, unpaid days, and a shopping list', () => {
+  const liza = get('/api/customers').data.find((customer) => customer.name === 'Ate Liza');
+  expect(liza.oldest_unpaid_on).toBe(addDays(today, -62));
+  expect(get(`/api/customers/${liza.id}/credit`).data.sales.at(-1)).toMatchObject({ kind: 'old_balance', balance_centavos: 35_000 });
+  const list = get('/api/inventory/shopping-list').data;
+  expect(list).toHaveLength(get('/api/inventory/low-stock').total);
+  expect(list.every((row) => row.suggested_qty > 0)).toBe(true);
+  expect(get('/api/inventory/shopping-list', 'cashier')).toBeUndefined();
+});
+
 it('shows the cashier view only what a cashier may see', () => {
   for (const path of ['/api/dashboard', '/api/users', '/api/backup/sales', '/api/inventory/movements']) expect(get(path, 'cashier')).toBeUndefined();
   expect(JSON.stringify(get('/api/products?pageSize=100', 'cashier'))).not.toContain('cost');

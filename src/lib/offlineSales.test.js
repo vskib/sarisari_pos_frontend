@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { apiMock } = vi.hoisted(() => ({ apiMock: vi.fn() }));
 vi.mock('./api.js', () => ({ api: apiMock }));
 
+import { pendingPayments, removeOfflinePayment, saveOfflinePayment } from './offlinePayments.js';
 import { findByBarcode, loadCustomers, loadProducts } from './offlineCatalog.js';
-import { pendingSales, removeOfflineSale, saveOfflineSale, uploadOfflineSales } from './offlineSales.js';
+import { describeWaiting, pendingSales, removeOfflineSale, saveOfflineSale, uploadOfflineSales } from './offlineSales.js';
 
 const fail = (status, message = 'x') => Object.assign(new Error(message), { status });
 const ana = { id: 'ana', full_name: 'Ana Cruz', store_name: 'Store' };
@@ -23,6 +24,7 @@ beforeEach(async () => {
   window.localStorage.clear();
   apiMock.mockReset();
   pendingSales().slice().forEach((row) => removeOfflineSale(row.key));
+  pendingPayments().slice().forEach((row) => removeOfflinePayment(row.key));
   apiMock.mockImplementation(async (path) => (path === '/api/customers'
     ? { data: [{ id: 'c1', name: 'Nena', outstanding_centavos: '1000' }] } : { data: products, total: 2 }));
   await loadProducts(); await loadCustomers();
@@ -102,5 +104,42 @@ describe('uploading', () => {
     apiMock.mockReset(); apiMock.mockResolvedValue({ data: {} });
     await Promise.all([uploadOfflineSales('ana'), uploadOfflineSales('ana')]);
     expect(apiMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Utang payments without internet', () => {
+  const pay = (key, amount = 400) => saveOfflinePayment({ key, customer: { id: 'c1', name: 'Nena' }, amount, paymentMethod: 'cash' }, ana);
+
+  it('takes the payment off the balance here, once', async () => {
+    pay('p'); pay('p');
+    expect(pendingPayments()).toHaveLength(1);
+    expect((await loadCustomers()).data[0].outstanding_centavos).toBe(600);
+  });
+
+  it('uploads sales before payments, with the time the money was received', async () => {
+    pay('p');
+    const { paid_at } = pendingPayments()[0];
+    saveOfflineSale(sale('a'), { profile: ana });
+    apiMock.mockReset(); apiMock.mockResolvedValue({ data: {} });
+    expect(await uploadOfflineSales('ana')).toBe(2);
+    expect(apiMock.mock.calls.map(([path]) => path)).toEqual(['/api/checkout/offline', '/api/customers/c1/payments/offline']);
+    expect(apiMock.mock.calls[1][1].body).toEqual({ idempotency_key: 'p', amount_centavos: 400, payment_method: 'cash', paid_at });
+    expect(pendingPayments()).toHaveLength(0);
+  });
+
+  it('keeps payments waiting while sales cannot be sent, and sets a refused payment aside', async () => {
+    pay('p');
+    saveOfflineSale(sale('a'), { profile: ana });
+    await uploadOfflineSales('ana');   // still no internet
+    expect(apiMock.mock.calls.filter(([path]) => path.includes('payments'))).toHaveLength(0);
+    expect(pendingPayments()[0].error).toBeNull();
+    apiMock.mockImplementation(async (path) => { if (path.includes('payments')) throw fail(422, 'More than they owe'); return { data: {} }; });
+    await uploadOfflineSales('ana');
+    expect(pendingPayments()[0].error).toBe('More than they owe');
+  });
+
+  it('says what is waiting', () => {
+    expect([describeWaiting(0, 0), describeWaiting(1, 0), describeWaiting(2, 1), describeWaiting(0, 2)])
+      .toEqual(['', '1 sale', '2 sales and 1 Utang payment', '2 Utang payments']);
   });
 });

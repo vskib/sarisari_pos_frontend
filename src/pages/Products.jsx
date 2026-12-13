@@ -6,6 +6,7 @@ import { useDebounced, useFetch } from '../lib/hooks.js';
 import { categoryColor } from '../lib/categoryColor.js';
 import { pesos, parsePesos, centavosToInput } from '../lib/money.js';
 import { MAX_PRODUCT_IMAGE_SIZE, PRODUCT_IMAGE_TYPES, productImageUrl, removeProductImage, uploadProductImage } from '../lib/productImages.js';
+import { MarginNote } from '../components/DeliveryCost.jsx';
 import ScannerStatus from '../components/ScannerStatus.jsx';
 import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -405,7 +406,7 @@ export default function Products() {
                     ? `${p.pack_size} units at ${pesos(p.price_centavos)}`
                     : pesos(p.price_centavos)}</td>
                   {isOwner && <td className="money" data-label="Cost"><span>{p.cost_centavos != null ? pesos(p.cost_centavos) : '—'}{p.sale_mode === 'bundle' && p.cost_centavos != null && ' each'}
-                    {p.is_active && p.cost_centavos > 0 && p.cost_centavos * (p.pack_size ?? 1) >= p.price_centavos && <span className="block text-sm text-error">Check cost: no profit</span>}</span></td>}
+                    {p.is_active && <MarginNote product={p} />}</span></td>}
                   <td className="money" data-label="In stock">{p.stock_qty} {p.is_active && p.stock_qty <= p.low_stock_threshold && <span className={`badge ms-1 ${p.stock_qty === 0 ? 'inventory-status-out' : 'inventory-status-low'}`}>{p.stock_qty === 0 ? 'Out' : 'Low'}</span>}</td>
                   {isOwner && <td data-label="Status">{p.is_active ? <span className="badge inventory-status-in">Active</span> : <span className="badge badge-neutral">Archived</span>}</td>}
                   {isOwner && <td className="stack-actions text-right whitespace-nowrap">

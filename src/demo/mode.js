@@ -1,8 +1,9 @@
 // The public demo opens at /?demo=owner or /?demo=cashier. It shows made-up data from data.js, and api.js never contacts
 // the server while it is on. This file must be the FIRST import of main.jsx: it runs before anything reads the saved sign-in.
+const store = { store_name: 'Sample Store', cashier_utang_limit_centavos: 50_000 };
 export const DEMO_PEOPLE = {
-  owner: { id: 'demo-owner', full_name: 'Rosa Santos', role: 'owner', store_name: 'Sample Store', email: 'owner@sample-store.example' },
-  cashier: { id: 'demo-jenny', full_name: 'Jenny Cruz', role: 'cashier', store_name: 'Sample Store', email: 'jenny@sample-store.example' },
+  owner: { id: 'demo-owner', full_name: 'Rosa Santos', role: 'owner', ...store, email: 'owner@sample-store.example' },
+  cashier: { id: 'demo-jenny', full_name: 'Jenny Cruz', role: 'cashier', ...store, email: 'jenny@sample-store.example' },
 };
 export const DEMO_MESSAGE = 'This is only a demo, so nothing was saved.';
 export const demoLink = (role) => `/?demo=${role}`;

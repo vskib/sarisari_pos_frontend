@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CalendarClock, TriangleAlert } from 'lucide-react';
+import { CalendarClock, ClipboardList, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
 import { REASONS, formatDateTime, formatDay } from '../lib/format.js';
 import { pesos } from '../lib/money.js';
 import ScannerStatus from '../components/ScannerStatus.jsx';
 import Modal from '../components/Modal.jsx';
+import DeliveryCost, { MarginNote, readTotalPaid } from '../components/DeliveryCost.jsx';
 import Pagination from '../components/Pagination.jsx';
+import ShoppingList from '../components/ShoppingList.jsx';
 import { Empty, ErrorAlert, Spin } from '../components/Ui.jsx';
 import { ButtonsSkeleton, LineSkeleton, SkeletonRows } from '../components/Skeletons.jsx';
 import { useHidBarcodeScanner } from '../components/BarcodeScanner.jsx';
@@ -38,6 +40,7 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
   const [dir, setDir] = useState('add');
   const [note, setNote] = useState('');
   const [expiryText, setExpiryText] = useState(null);   // null until changed
+  const [paidText, setPaidText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -59,7 +62,8 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
   else if (after !== null && after < 0) problem = `You only have ${current} in stock.`;
   else if (reason === 'other' && !note.trim()) problem = null;
   const needsNote = reason === 'other' && !note.trim();
-  const canSave = delta !== null && delta !== 0 && !problem && !needsNote && !busy;
+  const totalPaid = reason === 'new_delivery' ? readTotalPaid(paidText) : undefined;   // null: not a proper amount
+  const canSave = delta !== null && delta !== 0 && !problem && !needsNote && totalPaid !== null && !busy;
 
   const save = async () => {
     setBusy(true); setError(null);
@@ -74,7 +78,7 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
           return;
         }
       }
-      await api(`/api/products/${product.id}/stock-adjustments`, { method: 'POST', body: { delta, reason, ...(note.trim() ? { note: note.trim() } : {}), ...(asksExpiry ? { expiry_date: expiry || null } : {}) } });
+      await api(`/api/products/${product.id}/stock-adjustments`, { method: 'POST', body: { delta, reason, ...(note.trim() ? { note: note.trim() } : {}), ...(asksExpiry ? { expiry_date: expiry || null } : {}), ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) } });
       onSaved();
     } catch (e) { setError(e.message); setBusy(false); }
   };
@@ -93,6 +97,7 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
       <div className="mb-3"><label className="label-text block font-medium" htmlFor="qty">{LABEL[reason]}</label>
         <input id="qty" className={`input input-bordered w-full ${problem ? 'input-error' : ''}`} inputMode="numeric" disabled={busy} value={qty} onChange={(e) => { setQty(e.target.value); setError(null); }} />
         {problem && <div className="text-sm text-error">{problem}</div>}</div>
+      {reason === 'new_delivery' && currentProduct && <DeliveryCost product={currentProduct} pieces={n ?? 0} text={paidText} onChange={setPaidText} disabled={busy} />}
       {asksExpiry && <div className="mb-3"><label className="label-text block font-medium" htmlFor="adjust-expiry">Earliest expiry date on the shelf (optional)</label>
         <input id="adjust-expiry" type="date" className="input input-bordered w-full" disabled={busy} value={expiry} onChange={(e) => setExpiryText(e.target.value)} />
         <div className="text-sm text-base-content/60">Leave it empty for products that do not expire.</div></div>}
@@ -107,19 +112,21 @@ function UnpackModal({ product, onClose, onSaved }) {
   const [packLabel, setPackLabel] = useState('box');
   const [packCount, setPackCount] = useState('1');
   const [unitsPerPack, setUnitsPerPack] = useState('');
+  const [paidText, setPaidText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const count = /^\d{1,5}$/.test(packCount) ? Number(packCount) : 0;
   const units = /^\d{1,5}$/.test(unitsPerPack) ? Number(unitsPerPack) : 0;
   const totalUnits = count * units;
-  const valid = count > 0 && units > 0 && totalUnits <= 1_000_000 && packLabel.trim().length > 0;
+  const totalPaid = readTotalPaid(paidText);
+  const valid = count > 0 && units > 0 && totalUnits <= 1_000_000 && packLabel.trim().length > 0 && totalPaid !== null;
   const save = async () => {
     if (!valid || busy) return;
     setBusy(true); setError(null);
     try {
       await api(`/api/products/${product.id}/stock-adjustments`, {
         method: 'POST',
-        body: { delta: totalUnits, reason: 'new_delivery', note: `Opened ${count} ${packLabel.trim()} × ${units} units = ${totalUnits} units` },
+        body: { delta: totalUnits, reason: 'new_delivery', note: `Opened ${count} ${packLabel.trim()} × ${units} units = ${totalUnits} units`, ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) },
       });
       onSaved();
     } catch (e) { setError(e.message); setBusy(false); }
@@ -138,7 +145,8 @@ function UnpackModal({ product, onClose, onSaved }) {
         <div className="col-span-12"><label className="label-text mb-1 block font-medium" htmlFor="unpack-units">Retail units per pack</label>
           <input id="unpack-units" className="input input-bordered w-full" inputMode="numeric" value={unitsPerPack} onChange={(e) => setUnitsPerPack(e.target.value)} /></div>
       </div>
-      <div className="mt-3 rounded-lg bg-primary/5 p-3 text-sm">Stock to add: <strong className="tabular-nums">{valid ? totalUnits : 0} units</strong></div>
+      <div className="mt-3"><DeliveryCost product={product} pieces={totalUnits} text={paidText} onChange={setPaidText} disabled={busy} /></div>
+      <div className="mt-3 rounded-lg bg-primary/5 p-3 text-sm">Stock to add: <strong className="tabular-nums">{totalUnits} units</strong></div>
     </Modal>
   );
 }
@@ -153,6 +161,7 @@ function StockTab({ find = '' }) {
   const list = useFetch(() => api(`/api/products?page=${page}&pageSize=${pageSize}&search=${encodeURIComponent(q)}`), [page, q]);
   const [adjusting, setAdjusting] = useState(null);
   const [unpacking, setUnpacking] = useState(null);
+  const [shopping, setShopping] = useState(false);
   const [scannerStatus, setScannerStatus] = useState({ kind: 'ready', text: 'Ready' });
   const done = () => { setAdjusting(null); setUnpacking(null); low.reload(); expiring.reload(); list.reload(); };
   const rows = list.data?.data ?? [];
@@ -172,7 +181,8 @@ function StockTab({ find = '' }) {
   return (
     <>
       <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><TriangleAlert className="size-4 text-warning" aria-hidden="true" /><strong>Low or out of stock</strong> {low.data && <span className="badge badge-warning ms-1">{low.data.total}</span>}</div>
+        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><TriangleAlert className="size-4 text-warning" aria-hidden="true" /><strong>Low or out of stock</strong> {low.data && <span className="badge badge-warning ms-1">{low.data.total}</span>}
+          {low.data?.data.length > 0 && <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setShopping(true)}><ClipboardList className="size-4" aria-hidden="true" />Shopping list</button>}</div>
         <div className="card-body">
           <ErrorAlert error={low.error} onRetry={low.reload} />
           {low.data && low.data.data.length === 0 && <span className="text-success">All products are sufficiently stocked.</span>}
@@ -207,7 +217,7 @@ function StockTab({ find = '' }) {
                   ? <span className="badge inventory-status-low ms-1">Low</span>
                   : <span className="badge inventory-status-in ms-1">In stock</span>}</td>
               <td data-label="Alert at" className="money">{p.low_stock_threshold}</td>
-              <td data-label="Cost" className="money">{p.cost_centavos == null ? '—' : pesos(p.cost_centavos)}</td>
+              <td data-label="Cost" className="money"><span>{p.cost_centavos == null ? '—' : pesos(p.cost_centavos)}<MarginNote product={p} /></span></td>
               <td data-label="Sale price" className="money">{pesos(p.price_centavos)}</td>
               <td className="stack-actions text-right whitespace-nowrap">
                 <button className="btn btn-sm btn-outline btn-primary me-1" onClick={() => setAdjusting({ ...p, count: true })}>Count stock</button>
@@ -216,6 +226,7 @@ function StockTab({ find = '' }) {
               </td></tr>))}</tbody></table></div>
         {list.data && rows.length === 0 && <Empty>No products found.</Empty>}
         <div className="border-t border-base-300 px-4 py-3"><Pagination page={page} pageSize={pageSize} total={list.data?.total ?? 0} onPage={setPage} /></div></div>
+      {shopping && <ShoppingList onClose={() => setShopping(false)} />}
       {adjusting && <AdjustModal product={adjusting} initialReason={adjusting.count ? 'stock_count_correction' : adjusting.expiredStock ? 'expired' : 'new_delivery'} onClose={() => setAdjusting(null)} onSaved={done} />}
       {unpacking && <UnpackModal product={unpacking} onClose={() => setUnpacking(null)} onSaved={done} />}
     </>
@@ -235,7 +246,7 @@ function HistoryTab() {
           <tbody>{list.loading && !list.data && <SkeletonRows cells={MOVEMENT_CELLS} />}{rows.map((m) => (
             <tr key={m.id}><td data-label="Date" className="whitespace-nowrap">{formatDateTime(m.created_at)}</td><td data-label="Product">{m.product?.name}</td>
               <td data-label="Change" className={`money font-semibold ${m.delta > 0 ? 'text-success' : 'text-error'}`}>{m.delta > 0 ? '+' : ''}{m.delta}</td>
-              <td data-label="Stock after" className="money">{m.qty_after}</td><td data-label="Reason">{REASONS[m.reason] ?? m.reason}</td><td data-label="Note">{m.note || '—'}</td><td data-label="By">{m.user?.full_name}</td></tr>))}</tbody></table></div>
+              <td data-label="Stock after" className="money">{m.qty_after}</td><td data-label="Reason">{REASONS[m.reason] ?? m.reason}</td><td data-label="Note"><span>{m.note || (m.total_cost_centavos ? '' : '—')}{m.total_cost_centavos && <span className="block text-base-content/70">Paid {pesos(m.total_cost_centavos)}</span>}</span></td><td data-label="By">{m.user?.full_name}</td></tr>))}</tbody></table></div>
         {list.data && rows.length === 0 && <Empty>No stock movements yet.</Empty>}
         <div className="border-t border-base-300 px-4 py-3"><Pagination page={page} pageSize={pageSize} total={list.data?.total ?? 0} onPage={setPage} /></div></div>
     </>

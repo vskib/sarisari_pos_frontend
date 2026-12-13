@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useFetch, useOffline } from '../lib/hooks.js';
 import { passwordProblem } from '../lib/messages.js';
-import { pendingSales } from '../lib/offlineSales.js';
+import { waitingFor } from '../lib/offlineSales.js';
 import PinInput, { pinOk } from '../components/PinInput.jsx';
 import BackupCard from '../components/BackupCard.jsx';
 import ManageCashiers from '../components/ManageCashiers.jsx';
@@ -76,8 +76,8 @@ export default function Account() {
   const { profile, email, logout, isOwner } = useAuth();
   const offline = useOffline();
   const signOut = (options) => {
-    const waiting = pendingSales().filter((sale) => sale.cashier_id === profile.id).length;
-    if (waiting && !window.confirm(`${waiting} ${waiting === 1 ? 'sale is' : 'sales are'} not uploaded yet. They stay on this device and upload the next time you sign in here. Sign out anyway?`)) return;
+    const waiting = waitingFor(profile.id);
+    if (waiting && !window.confirm(`Not uploaded yet: ${waiting}. It stays on this device and uploads the next time you sign in here. Sign out anyway?`)) return;
     logout(options);
   };
   return (

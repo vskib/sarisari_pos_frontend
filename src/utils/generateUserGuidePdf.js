@@ -30,10 +30,13 @@ const sections = [
     intro: 'Customer tabs help you keep track of credit and payments. Record each transaction promptly so the balance stays accurate.',
     bullets: [
       'Add a customer tab with the customer name and any helpful contact details.',
+      'The owner can tap Add old balance to copy what a customer still owes from the notebook. It does not count as a sale.',
+      'Customers added by a cashier get the store’s Utang limit. Only the owner can change it.',
+      'The list starts with whoever has been unpaid the longest, so you know who to remind first.',
       'At checkout, select the customer and charge the order to Utang / Lista.',
       'Open the customer record to review unpaid balances and transaction details.',
       'Use Send reminder to copy or share a polite message with the remaining balance.',
-      'Tap Record payment for a Hulog. It pays the oldest sale first. To pay for one sale only, choose Pay only this sale.',
+      'Tap Record payment for a Hulog. It pays the oldest Utang first, and also works without internet. To pay for one sale only, choose Pay only this sale.',
     ],
   },
   {
@@ -42,7 +45,8 @@ const sections = [
     bullets: [
       'Add new items with a clear name, selling price, and available stock. Add a barcode or category when relevant.',
       'Set a stock threshold for each item so low-stock alerts appear before you run out.',
-      'When a delivery arrives, update the item quantity in inventory to record the restock.',
+      'When a delivery arrives, add the quantity in Inventory. Type the total you paid to update the cost and see if you still earn enough.',
+      'Tap Shopping list in Inventory to see how many of each low item to buy, then send the list.',
       'Add an expiry date to products that spoil. Inventory lists anything that expires within 30 days.',
       'Review low-stock items regularly and correct stock counts when you find a mismatch.',
     ],

@@ -3,7 +3,7 @@ import { UsersRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { useFetch, useOffline } from '../lib/hooks.js';
-import { pendingSales, uploadOfflineSales } from '../lib/offlineSales.js';
+import { uploadOfflineSales, waitingFor } from '../lib/offlineSales.js';
 import { supabase } from '../lib/supabase.js';
 import Modal from './Modal.jsx';
 import PinInput, { pinOk } from './PinInput.jsx';
@@ -21,7 +21,8 @@ function SwitchModal({ cashiers, onClose }) {
     setBusy(true); setError(null);
     try {
       await uploadOfflineSales(profile.id);   // waiting sales belong to the person signed in now
-      if (pendingSales().some((sale) => sale.cashier_id === profile.id)) throw new Error('Some sales are still waiting to upload. Switch after they are uploaded.');
+      const waiting = waitingFor(profile.id);
+      if (waiting) throw new Error(`Still waiting to upload: ${waiting}. Switch after that.`);
       const { data } = await api('/api/staff/switch', { method: 'POST', body: { profile_id: chosen.id, pin } });
       const { error: failure } = await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
       if (failure) throw new Error('The cashier was not switched. Check your internet, then try again.');

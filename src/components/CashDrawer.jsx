@@ -160,7 +160,7 @@ export default function CashDrawer() {
                 <div className="flex justify-between gap-2"><span>Cash sales</span><span className="tabular-nums">{pesos(data.cash_sales_centavos ?? 0)}</span></div>
                 <div className="flex justify-between gap-2"><span>Utang payments in cash</span><span className="tabular-nums">{pesos(data.hulog_cash_centavos ?? 0)}</span></div>
                 {data.cash_refunds_centavos > 0 && <div className="flex justify-between gap-2"><span>Refunds for voided sales</span><span className="tabular-nums">−{pesos(data.cash_refunds_centavos)}</span></div>}
-                <div className="flex justify-between gap-2"><span>Recorded expenses</span><span className="tabular-nums">−{pesos(data.cash_expenses_centavos ?? 0)}</span></div>
+                <div className="flex justify-between gap-2"><span>Expenses paid in cash</span><span className="tabular-nums">−{pesos(data.cash_expenses_centavos ?? 0)}</span></div>
                 {data.cash_added_centavos > 0 && <div className="flex justify-between gap-2"><span>Cash added</span><span className="tabular-nums">{pesos(data.cash_added_centavos)}</span></div>}
                 {data.cash_taken_centavos > 0 && <div className="flex justify-between gap-2"><span>Cash taken out</span><span className="tabular-nums">−{pesos(data.cash_taken_centavos)}</span></div>}
               </div>
@@ -178,7 +178,7 @@ export default function CashDrawer() {
             </form>
           </div>
           <div className="text-xs text-base-content/60 lg:col-span-2">
-            GCash / Maya sales <span className="tabular-nums">{pesos(data.ewallet_sales_centavos ?? 0)}</span> and unpaid Utang <span className="tabular-nums">{pesos(data.utang_charged_centavos ?? 0)}</span> are tracked separately. Recorded business expenses are deducted as cash payouts.
+            GCash / Maya sales <span className="tabular-nums">{pesos(data.ewallet_sales_centavos ?? 0)}</span> and unpaid Utang <span className="tabular-nums">{pesos(data.utang_charged_centavos ?? 0)}</span> are tracked separately. Only expenses paid in cash are taken off.
           </div>
         </div>
       )}
