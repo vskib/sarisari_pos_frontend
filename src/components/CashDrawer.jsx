@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, Banknote, RefreshCw } from 'lucide-react';
+import { ArrowRightLeft, Banknote, Coins, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useFetch } from '../lib/hooks.js';
 import { formatTime, todayYmd } from '../lib/format.js';
 import { centavosToInput, parsePesos, pesos } from '../lib/money.js';
+import { countTotal, readCount } from '../lib/moneyCount.js';
 import Modal from './Modal.jsx';
+import MoneyCounter from './MoneyCounter.jsx';
 import { ErrorAlert, Spin } from './Ui.jsx';
 import { CashDrawerSkeleton } from './Skeletons.jsx';
 
@@ -52,6 +54,23 @@ function MoveCash({ onClose, onSaved }) {
   );
 }
 
+const COUNTS = {
+  opening_cash_centavos: { name: 'opening', title: 'Count the opening cash' },
+  counted_cash_centavos: { name: 'closing', title: 'Count the cash in the drawer' },
+};
+
+function CountMoney({ field, onClose, onSave }) {
+  const { name, title } = COUNTS[field];
+  const [total, setTotal] = useState(() => countTotal(readCount(name)));
+  return (
+    <Modal title={title} onClose={onClose}
+      footer={<><button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={total == null} onClick={() => onSave(total)}>Save {pesos(total ?? 0)}</button></>}>
+      <MoneyCounter name={name} onTotal={setTotal} />
+    </Modal>
+  );
+}
+
 export default function CashDrawer() {
   const auth = useAuth();
   const profile = auth?.profile;
@@ -62,6 +81,7 @@ export default function CashDrawer() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
   const [moving, setMoving] = useState(false);
+  const [counting, setCounting] = useState(null);   // the field being counted
   // Unsaved keystrokes per field (0 = none), so background refreshes never overwrite what someone is typing.
   const edits = useRef({ opening_cash_centavos: 0, counted_cash_centavos: 0 });
   const data = drawer.data?.data;
@@ -90,7 +110,7 @@ export default function CashDrawer() {
   }, [drawer.reload]);
 
   const save = async (event, field, value) => {
-    event.preventDefault();
+    event?.preventDefault();
     const savedEdit = edits.current[field];
     setSaving(true);
     setSaveError(null);
@@ -106,6 +126,14 @@ export default function CashDrawer() {
     } finally {
       setSaving(false);
     }
+  };
+
+  // The amount goes into its box first, so it is still there to save again when the internet fails.
+  const saveCounted = (total) => {
+    edits.current[counting] += 1;
+    (counting === 'opening_cash_centavos' ? setOpeningText : setCountedText)(centavosToInput(total));
+    save(null, counting, total);
+    setCounting(null);
   };
 
   const removeMove = async (move) => {
@@ -139,6 +167,7 @@ export default function CashDrawer() {
                 value={openingText} onChange={(event) => { edits.current.opening_cash_centavos += 1; setOpeningText(event.target.value); }} />
               <button className="btn btn-primary" type="submit" disabled={saving || openingAmount == null}>Save</button>
             </div>
+            <button type="button" className="btn btn-outline btn-sm self-start" disabled={saving} onClick={() => setCounting('opening_cash_centavos')}><Coins className="size-4" aria-hidden="true" />Count coins and bills{' '}<span className="sr-only">for opening cash</span></button>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium">Cash taken out or added today</span>
               <button type="button" className="btn btn-outline btn-primary" onClick={() => setMoving(true)}><ArrowRightLeft className="size-4" aria-hidden="true" />Cash in or out</button>
@@ -172,6 +201,7 @@ export default function CashDrawer() {
                   value={countedText} onChange={(event) => { edits.current.counted_cash_centavos += 1; setCountedText(event.target.value); }} />
                 <button className="btn btn-outline btn-primary" type="submit" disabled={saving || countedAmount == null}>Save</button>
               </div>
+              <button type="button" className="btn btn-outline btn-sm self-start" disabled={saving} onClick={() => setCounting('counted_cash_centavos')}><Coins className="size-4" aria-hidden="true" />Count coins and bills{' '}<span className="sr-only">for the end of the day</span></button>
               {balanceLabel && <strong className={`text-sm tabular-nums ${variance === 0 ? 'text-success' : variance > 0 ? 'text-primary' : 'text-error'}`}>
                 {balanceLabel}{variance !== 0 && <> · <span className="tabular-nums">{pesos(Math.abs(variance))}</span></>}
               </strong>}
@@ -182,6 +212,7 @@ export default function CashDrawer() {
           </div>
         </div>
       )}
+      {counting && <CountMoney field={counting} onClose={() => setCounting(null)} onSave={saveCounted} />}
       {moving && <MoveCash onClose={() => setMoving(false)} onSaved={() => { setMoving(false); drawer.reload(); }} />}
       {saveError && <div role="alert" className="alert alert-error mx-4 mb-4">{saveError}</div>}
     </section>

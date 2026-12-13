@@ -5,6 +5,7 @@ import { DEMO } from '../demo/mode.js';
 import { useOffline } from '../lib/hooks.js';
 import { storeStatus } from '../lib/storeHours.js';
 import { startedToday, startShift } from '../lib/shift.js';
+import OpeningCash from './OpeningCash.jsx';
 
 const NOTES = {
   sending: { icon: LoaderCircle, text: 'Telling the owner that you started…' },
@@ -48,14 +49,15 @@ function Gate({ profile, children }) {
       <div className="offline-bars" role="status">{shown && <p className={`offline-bar${note === 'failed' || note === 'later' ? ' is-offline' : ''}`}>
         <Icon className={`size-5 shrink-0${note === 'sending' ? ' animate-spin' : ''}`} aria-hidden="true" /><span>{shown.text}</span>
         {note !== 'sending' && <button type="button" onClick={() => setNote(null)}>OK</button>}</p>}</div>
-      {children}
+      <OpeningCash>{children}</OpeningCash>
     </>
   );
 }
 
-/** Before a cashier's first sale of the day, the owner is told. Owners and the demo go straight in. */
+/** Before a cashier's first sale of the day, the owner is told. Then whoever sells first, the owner too, enters the opening cash. */
 export default function StartShift({ children }) {
   const { profile } = useAuth();
-  if (DEMO || profile.role !== 'cashier') return children;
+  if (DEMO) return children;
+  if (profile.role !== 'cashier') return <OpeningCash key={profile.id}>{children}</OpeningCash>;
   return <Gate key={profile.id} profile={profile}>{children}</Gate>;
 }

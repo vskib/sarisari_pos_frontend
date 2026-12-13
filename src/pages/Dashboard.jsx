@@ -8,6 +8,7 @@ import { pesos } from '../lib/money.js';
 import { uncostedNote } from '../lib/profit.js';
 import { buildSalesTrend, buildSalesTrendPeriods } from '../lib/salesTrend.js';
 import { isVoided, VoidedBadge } from '../components/VoidSale.jsx';
+import { OpeningCashReminder } from '../components/OpeningCash.jsx';
 import { Empty, ErrorAlert } from '../components/Ui.jsx';
 import { BarListSkeleton, DayBarsSkeleton, RecentSalesSkeleton, RestockSkeleton, TodaySkeleton, TrendSkeleton } from '../components/Skeletons.jsx';
 
@@ -196,6 +197,7 @@ export default function Dashboard() {
         </div>
       </div>
       <ErrorAlert error={d.error} onRetry={d.reload} />
+      <OpeningCashReminder />
       {expiringRows.length > 0 && <Link className="expiry-note" to="/inventory"><CalendarClock className="size-5" aria-hidden="true" />
         <span>{[expiredCount > 0 && `${expiredCount} ${expiredCount === 1 ? 'product has' : 'products have'} expired stock`,
           expiringRows.length > expiredCount && `${expiringRows.length - expiredCount} will expire within 30 days`].filter(Boolean).join(', ')}.</span><strong>Check them</strong></Link>}

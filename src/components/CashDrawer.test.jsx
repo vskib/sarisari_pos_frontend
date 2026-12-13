@@ -107,4 +107,30 @@ describe('CashDrawer', () => {
     await user.click(screen.getByRole('button', { name: /^Delete Paid a supplier/ }));
     await waitFor(() => expect(screen.queryByText('Paid a supplier: Coke')).not.toBeInTheDocument());
   });
+
+  it('counts coins and bills for the closing count, and keeps the count when the window is closed', async () => {
+    window.localStorage.clear();
+    let record = { opening_cash_centavos: 0, counted_cash_centavos: null, expected_cash_centavos: 125000 };
+    apiMock.mockImplementation(async (_path, options = {}) => {
+      if (options.method === 'PUT') record = { ...record, ...options.body };
+      return { data: { ...record } };
+    });
+    const user = userEvent.setup();
+    render(<CashDrawer />);
+    const open = () => user.click(screen.getByRole('button', { name: 'Count coins and bills for the end of the day' }));
+    await screen.findByText('Expected cash in counter');
+    await open();
+    expect(screen.getByRole('button', { name: 'Save ₱0.00' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Add one ₱1,000' }));
+    await user.type(screen.getByLabelText('Worth of ₱5, in pesos'), '252');
+    expect(screen.getByRole('alert')).toHaveTextContent('₱252 cannot be all ₱5');
+    expect(screen.getByRole('button', { name: 'Save ₱0.00' })).toBeDisabled();
+    await user.clear(screen.getByLabelText('Worth of ₱5, in pesos'));
+    await user.type(screen.getByLabelText('How many ₱5'), '50');
+    await user.keyboard('{Escape}');
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Save ₱1,250.00' }));
+    expect(await screen.findByText('Balanced')).toBeInTheDocument();
+    expect(record.counted_cash_centavos).toBe(125000);
+  });
 });

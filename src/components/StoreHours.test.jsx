@@ -54,7 +54,7 @@ it('asks to notify the owner at opening time, and gives time to finish at closin
   show();
   await go('05:00');
   expect(screen.getByRole('button', { name: 'Notify owner and start selling' })).toBeInTheDocument();
-  await act(async () => { apiMock.mockResolvedValue({ data: { owner_notified: true } }); fireEvent.click(screen.getByRole('button', { name: 'Notify owner and start selling' })); });
+  await act(async () => { apiMock.mockResolvedValue({ data: { owner_notified: true, opening_recorded: true } }); fireEvent.click(screen.getByRole('button', { name: 'Notify owner and start selling' })); });
   vi.setSystemTime(at('00:05')); await act(async () => { vi.advanceTimersByTime(10_000); });
   expect(screen.getByText('The POS')).toBeInTheDocument();
   expect(screen.getByText(/Finish your last sale before 12:15 AM/)).toBeInTheDocument();

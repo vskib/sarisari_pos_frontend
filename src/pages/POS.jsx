@@ -13,7 +13,8 @@ import { findByBarcode, loadCustomers, loadProducts, searchProducts } from '../l
 import { clearDraft, readDraft, saveDraft } from '../lib/orderDraft.js';
 import { saveOfflineSale } from '../lib/offlineSales.js';
 import { isOffline } from '../lib/connection.js';
-import { formatDay, todayYmd } from '../lib/format.js';
+import { formatDay } from '../lib/format.js';
+import { daysLeft, daysLeftText, isExpired, sellsFirst, soonestFirst } from '../lib/expiry.js';
 import Receipt from '../components/Receipt.jsx';
 import Modal from '../components/Modal.jsx';
 import CashierLimitNote from '../components/CashierLimitNote.jsx';
@@ -52,8 +53,6 @@ function readPendingAttempt(storageKey) {
   } catch { /* Storage can be unavailable or contain malformed data. */ }
   return null;
 }
-
-const isExpired = (product) => Boolean(product.expiry_date) && product.expiry_date < todayYmd();
 
 export default function POS() {
   const { profile, isOwner } = useAuth();
@@ -406,8 +405,10 @@ export default function POS() {
     searchRef.current?.focus();
   };
 
-  const list = products.data?.data ?? [];
-  const filteredList = catalogFilter === 'favorites'
+  const list = soonestFirst(products.data?.data ?? []);
+  const filteredList = catalogFilter === 'expiring'
+    ? list.filter((product) => sellsFirst(product))
+    : catalogFilter === 'favorites'
     ? list.filter((product) => favorites.includes(product.id))
     : catalogFilter === 'fast'
       ? [...list].filter((product) => (fastItems[product.id] ?? 0) > 0)
@@ -440,7 +441,7 @@ export default function POS() {
           </div>
         </div>
         <div className="pos-category-list" role="group" aria-label="Filter products">
-          {[['all', 'All'], ['favorites', 'Favorites'], ['fast', 'Fast sellers']].map(([value, label]) => (
+          {[['all', 'All'], ['favorites', 'Favorites'], ['fast', 'Fast sellers'], ['expiring', 'Expiring soon']].map(([value, label]) => (
             <button type="button" key={value} className="pos-category-pill" aria-pressed={catalogFilter === value && !category} disabled={locked}
               onClick={() => { setCatalogFilter(value); setCategory(''); setSearch(''); }}>{label}</button>
           ))}
@@ -452,7 +453,7 @@ export default function POS() {
         </div>
         <ErrorAlert error={products.error} onRetry={products.reload} />
         {products.loading && !products.data && <ProductTilesSkeleton />}
-        {products.data && filteredList.length === 0 && <Empty>{catalogFilter === 'favorites' ? 'No favorites yet. Select a product star to add it here.' : catalogFilter === 'fast' ? 'Best-selling products will appear here after you make sales.' : 'No products found.'}</Empty>}
+        {products.data && filteredList.length === 0 && <Empty>{catalogFilter === 'favorites' ? 'No favorites yet. Select a product star to add it here.' : catalogFilter === 'fast' ? 'Best-selling products will appear here after you make sales.' : catalogFilter === 'expiring' ? 'Nothing in stock expires in the next 30 days.' : 'No products found.'}</Empty>}
         <div className="pos-tiles">
           {filteredList.slice(0, shownCount).map((p) => {
             const outOfStock = p.stock_qty < (p.sale_mode === 'bundle' ? p.pack_size : 1);
@@ -473,6 +474,7 @@ export default function POS() {
                       <span className={`pos-product-stock ${outOfStock || isExpired(p) ? 'is-out' : lowStock ? 'is-low' : ''}`}>
                         {outOfStock ? 'Out of stock' : isExpired(p) ? 'Check expiry' : p.sale_mode === 'bundle' ? `${available} bundles in stock` : lowStock ? `${available} left` : `${available} in stock`}
                       </span>
+                      {sellsFirst(p) && <span className="pos-product-expiry">{daysLeftText(daysLeft(p))}</span>}
                     </span>
                   </span>
                   <span className="pos-product-band">{p.category || 'No category'}</span>

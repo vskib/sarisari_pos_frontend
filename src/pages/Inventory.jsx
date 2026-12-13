@@ -4,6 +4,7 @@ import { CalendarClock, ClipboardList, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
 import { REASONS, formatDateTime, formatDay } from '../lib/format.js';
+import { daysLeft, daysLeftText } from '../lib/expiry.js';
 import { pesos } from '../lib/money.js';
 import ScannerStatus from '../components/ScannerStatus.jsx';
 import Modal from '../components/Modal.jsx';
@@ -180,6 +181,14 @@ function StockTab({ find = '' }) {
   useHidBarcodeScanner({ onScan: onBarcodeScan });
   return (
     <>
+      {expiring.data?.data.length > 0 && <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
+        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><CalendarClock className="size-4 text-warning" aria-hidden="true" /><strong>Expired or expiring within 30 days</strong> <span className="badge badge-warning ms-1">{expiring.data.data.length}</span></div>
+        <ul className="divide-y divide-base-300 px-4">{expiring.data.data.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+            <span className="min-w-0"><strong className="font-semibold">{p.name}</strong><span className={`block text-sm ${p.expired ? 'text-error' : 'text-base-content/70'}`}>{p.expired ? 'Expired' : daysLeftText(daysLeft(p))} ({formatDay(p.expiry_date)}), {p.stock_qty} in stock</span></span>
+            <button className="btn btn-sm btn-outline btn-primary" onClick={() => setAdjusting({ ...p, expiredStock: p.expired })}>{p.expired ? 'Remove expired' : 'Adjust stock'}<span className="sr-only"> {p.name}</span></button>
+          </li>))}</ul>
+      </div>}
       <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
         <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><TriangleAlert className="size-4 text-warning" aria-hidden="true" /><strong>Low or out of stock</strong> {low.data && <span className="badge badge-warning ms-1">{low.data.total}</span>}
           {low.data?.data.length > 0 && <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setShopping(true)}><ClipboardList className="size-4" aria-hidden="true" />Shopping list</button>}</div>
@@ -192,14 +201,6 @@ function StockTab({ find = '' }) {
           </div>
         </div>
       </div>
-      {expiring.data?.data.length > 0 && <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><CalendarClock className="size-4 text-warning" aria-hidden="true" /><strong>Expired or expiring within 30 days</strong> <span className="badge badge-warning ms-1">{expiring.data.data.length}</span></div>
-        <ul className="divide-y divide-base-300 px-4">{expiring.data.data.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-            <span className="min-w-0"><strong className="font-semibold">{p.name}</strong><span className={`block text-sm ${p.expired ? 'text-error' : 'text-base-content/70'}`}>{p.expired ? 'Expired' : 'Expires'} {formatDay(p.expiry_date)}, {p.stock_qty} in stock</span></span>
-            <button className="btn btn-sm btn-outline btn-primary" onClick={() => setAdjusting({ ...p, expiredStock: p.expired })}>{p.expired ? 'Remove expired' : 'Adjust stock'}<span className="sr-only"> {p.name}</span></button>
-          </li>))}</ul>
-      </div>}
       <ErrorAlert error={expiring.error} onRetry={expiring.reload} />
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-sm text-base-content/70">Search, or scan a barcode to open a product.</span>
