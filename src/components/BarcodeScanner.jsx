@@ -3,50 +3,73 @@ import { Flashlight } from 'lucide-react';
 import { AIM, createDecoder, frameRegion, PASSES } from '../lib/barcodeReader.js';
 import Modal from './Modal.jsx';
 
+const SCAN_GAP = 120;         // longest pause between two keys of a scan, in ms
+const SCAN_GAP_IN_FIELD = 50; // stricter inside a field, where a fast typist must never be mistaken for a scanner
+const NOT_TYPED_IN = ['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'];
+const isField = (el) => el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+  || (el instanceof HTMLInputElement && !NOT_TYPED_IN.includes(el.type));
+
+/** Puts back what a field had before a scan typed into it, through the normal events so React state follows. */
+function restoreField(field, value) {
+  if (!field.isConnected || field.value === value) return;
+  // React ignores a plain `field.value = …`; the browser's own setter makes it notice the change.
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, value);
+  const event = new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true });
+  event.undoesScan = true;
+  field.dispatchEvent(event);
+}
+
+/**
+ * Hears a hardware scanner, which types a code very fast and then presses Enter.
+ * Keys typed into a field always reach it. Only once Enter shows that it was a scan is the field put back.
+ */
 export function useHidBarcodeScanner({ onScan, enabled = true, minLength = 4, duplicateWindow = 300 }) {
   const onScanRef = useRef(onScan);
-  const bufferRef = useRef([]);
   const inFlightRef = useRef(false);
   const lastCodeRef = useRef({ code: '', time: 0 });
   onScanRef.current = onScan;
 
   useEffect(() => {
     if (!enabled) return undefined;
+    let burst = null;   // { code, time, target, field, value }: the keys so far, and the field's value before them
 
     const onKeyDown = (event) => {
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key !== 'Enter' && event.key.length !== 1) return;
+      if (event.repeat) { burst = null; return; }   // a key held down is as fast as a scanner
+      // When the key was pressed, not when a busy page got to it.
+      const time = event.timeStamp;
+      const continues = burst && burst.target === event.target
+        && time - burst.time <= (burst.field ? SCAN_GAP_IN_FIELD : SCAN_GAP);
 
-      if (event.key === 'Enter') {
-        const samples = bufferRef.current;
-        const code = samples.map((item) => item.key).join('').trim();
-        const isFastScan = samples.length >= minLength
-          && samples.every((item, index) => index === 0 || item.time - samples[index - 1].time <= 120);
-        bufferRef.current = [];
-        if (!isFastScan) return;
-
-        event.preventDefault();
-        event.stopPropagation();
-        if (!code || inFlightRef.current) return;
-        const now = Date.now();
-        if (lastCodeRef.current.code === code && now - lastCodeRef.current.time < duplicateWindow) return;
-        lastCodeRef.current = { code, time: now };
-        inFlightRef.current = true;
-        Promise.resolve(onScanRef.current(code))
-          .finally(() => { inFlightRef.current = false; })
-          .catch(() => {});
+      if (event.key !== 'Enter') {
+        if (!continues) {
+          const field = isField(event.target);
+          burst = { code: event.key, time, target: event.target, field, value: field ? event.target.value : null };
+          return;
+        }
+        burst.code += event.key;
+        burst.time = time;
+        if (!burst.field) event.preventDefault();
         return;
       }
 
-      if (event.key.length !== 1) return;
+      const scan = burst;
+      burst = null;
+      if (!continues || scan.code.length < minLength) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (scan.field) restoreField(scan.target, scan.value);
+      const code = scan.code.trim();
+      if (!code || inFlightRef.current) return;
       const now = Date.now();
-      const samples = bufferRef.current;
-      const previous = samples[samples.length - 1];
-      if (!previous || now - previous.time > 120) {
-        bufferRef.current = [{ key: event.key, time: now }];
-        return;
-      }
-      bufferRef.current = [...samples, { key: event.key, time: now }];
-      if (bufferRef.current.length >= 2) event.preventDefault();
+      if (lastCodeRef.current.code === code && now - lastCodeRef.current.time < duplicateWindow) return;
+      lastCodeRef.current = { code, time: now };
+      inFlightRef.current = true;
+      // Wait until the restored field has rendered, so onScan sees the page as it was before the scan.
+      Promise.resolve().then(() => onScanRef.current(code))
+        .finally(() => { inFlightRef.current = false; })
+        .catch(() => {});
     };
 
     document.addEventListener('keydown', onKeyDown, true);

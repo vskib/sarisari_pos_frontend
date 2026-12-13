@@ -137,6 +137,99 @@ describe('POS order', () => {
   });
 });
 
+describe('POS typing and scanning', () => {
+  const milk = { id: 'p1', name: 'Canned Milk', category: 'Dairy', barcode: '48001234', price_centavos: 5500, stock_qty: 50, low_stock_threshold: 1, sale_mode: 'individual' };
+  const soap = { ...milk, id: 'p2', name: 'Soap', barcode: '99887766', price_centavos: 1000 };
+  const state = (rows) => ({ data: { data: rows }, loading: false, error: null, reload: vi.fn() });
+  const scan = (user, code) => user.keyboard(`${code}{Enter}`);   // no pause between keys, like a scanner
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    useFetchMock.mockReset();
+    apiMock.mockReset();
+    apiMock.mockResolvedValue({ data: soap });
+    const states = [state([milk, soap]), state([]), state([])];
+    useFetchMock.mockImplementation(() => states[(useFetchMock.mock.calls.length - 1) % states.length]);
+  });
+
+  it('keeps every key of fast typing', async () => {
+    const user = userEvent.setup();
+    render(<POS />);
+    await user.click(screen.getByRole('button', { name: 'Custom item' }));
+    await user.type(screen.getByLabelText('Item name'), 'Ice candy');
+    await user.type(screen.getByLabelText('Price each (₱)'), '12.50');
+    await user.clear(screen.getByLabelText('Quantity'));
+    await user.type(screen.getByLabelText('Quantity'), '10');
+    await user.click(screen.getByRole('button', { name: 'Add to order' }));
+    expect(screen.getByTestId('total')).toHaveTextContent('₱125.00');
+    const qty = screen.getByLabelText('Quantity of Ice candy');
+    await user.clear(qty);
+    await user.type(qty, '12');
+    expect(qty).toHaveValue('12');
+    await user.type(screen.getByLabelText('Cash received (₱)'), '1000');
+    expect(screen.getByLabelText('Cash received (₱)')).toHaveValue('1000');
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+
+  it('does not take a person typing fast and pressing Enter for a scanner', async () => {
+    const user = userEvent.setup({ delay: 70 });
+    render(<POS />);
+    const cash = screen.getByLabelText('Cash received (₱)');
+    await user.type(cash, '1000{Enter}');
+    expect(cash).toHaveValue('1000');
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+
+  it.each([['filled', '7'], ['empty', '']])('adds a scanned product and leaves the %s quantity box as it was', async (_, text) => {
+    const user = userEvent.setup();
+    render(<POS />);
+    await user.click(screen.getByText('Canned Milk').closest('button'));
+    const qty = screen.getByLabelText('Quantity of Canned Milk');
+    await user.clear(qty);
+    await user.type(qty, '7');
+    if (!text) await user.clear(qty);
+    await new Promise((resolve) => { setTimeout(resolve, 80); });
+    await scan(user, '99887766');
+    expect(await screen.findByLabelText('Quantity of Soap')).toHaveValue('1');
+    expect(apiMock).toHaveBeenCalledWith('/api/products/by-barcode?barcode=99887766');
+    expect(screen.getByLabelText('Quantity of Canned Milk')).toHaveValue('7');
+    expect(screen.getByTestId('total')).toHaveTextContent('₱395.00');
+  });
+
+  it('adds one more when the product whose quantity is being edited is scanned', async () => {
+    apiMock.mockResolvedValue({ data: milk });
+    const user = userEvent.setup();
+    render(<POS />);
+    await user.click(screen.getByText('Canned Milk').closest('button'));
+    await user.click(screen.getByLabelText('Quantity of Canned Milk'));
+    await scan(user, '48001234');
+    await vi.waitFor(() => expect(screen.getByLabelText('Quantity of Canned Milk')).toHaveValue('2'));
+  });
+
+  it('does not submit a form or leave the barcode in it', async () => {
+    const user = userEvent.setup();
+    render(<POS />);
+    await user.click(screen.getByRole('button', { name: 'Custom item' }));
+    fireEvent.change(screen.getByLabelText('Price each (₱)'), { target: { value: '5' } });
+    await user.click(screen.getByLabelText('Item name'));
+    await scan(user, '99887766');
+    expect(await screen.findByLabelText('Quantity of Soap')).toHaveValue('1');
+    expect(screen.getByLabelText('Item name')).toHaveValue('');
+    expect(screen.getByTestId('total')).toHaveTextContent('₱10.00');
+  });
+
+  it('adds a product once when scanned into the search box', async () => {
+    const user = userEvent.setup();
+    render(<POS />);
+    const search = screen.getByLabelText('Search products by name or barcode');
+    await user.click(search);
+    await scan(user, '99887766');
+    expect(await screen.findByLabelText('Quantity of Soap')).toHaveValue('1');
+    expect(search).toHaveValue('');
+    expect(apiMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('POS product cards', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -193,7 +286,6 @@ describe('POS product cards', () => {
       { data: { data: [product] }, loading: false, error: null, reload: vi.fn() },
       { data: { data: [] }, loading: false, error: null, reload: vi.fn() },
       { data: { data: [] }, loading: false, error: null, reload: vi.fn() },
-      { data: { data: null }, loading: false, error: null, reload: vi.fn() },
     ];
     useFetchMock.mockImplementation(() => fetchStates[(useFetchMock.mock.calls.length - 1) % fetchStates.length]);
     apiMock.mockResolvedValue({ data: product });
@@ -203,7 +295,7 @@ describe('POS product cards', () => {
     fireEvent.keyDown(document, { key: 'Enter' });
 
     expect(await screen.findByRole('status')).toHaveTextContent(/Success: Canned Milk|Processing/);
-    expect(await screen.findByText('Canned Milk')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Quantity of Canned Milk')).toHaveValue('1');
     expect(apiMock).toHaveBeenCalledWith('/api/products/by-barcode?barcode=12345678');
   });
 });

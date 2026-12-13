@@ -85,6 +85,7 @@ export default function POS() {
   const [paymentMethod, setPaymentMethod] = useState(restoredAttempt?.paymentMethod ?? draft?.paymentMethod ?? 'cash');
   const [customerId, setCustomerId] = useState(restoredAttempt?.customerId ?? draft?.customerId ?? '');
   const [qtyDraft, setQtyDraft] = useState(null);   // { id, text } while a quantity box is blank or 0
+  const lastQty = useRef(null);   // { id, qty } from just before that box was emptied
   const [orderVisible, setOrderVisible] = useState(false);
   const orderRef = useRef(null);
   const [customOpen, setCustomOpen] = useState(false);
@@ -182,10 +183,16 @@ export default function POS() {
       : `Only ${l.stock} ${l.name} remain in stock.` });
     setCart((c) => setQty(c, l.product_id, qty));
   };
-  const typeQty = (l, text) => {
+  const typeQty = (l, text, undoesScan = false) => {
     if (!/^\d*$/.test(text)) return;
     const qty = Number(text);
-    if (qty < 1) { setQtyDraft({ id: l.product_id, text }); return; }   // keep the last quantity until a new one is typed
+    if (qty < 1) {   // keep the last quantity until a new one is typed
+      // A scan typed into the empty box changed the quantity, so bring back the one from before it.
+      if (undoesScan && lastQty.current?.id === l.product_id) changeQty(l, lastQty.current.qty);
+      else lastQty.current = { id: l.product_id, qty: l.qty };
+      setQtyDraft({ id: l.product_id, text });
+      return;
+    }
     setQtyDraft(null);
     changeQty(l, qty);
   };
@@ -513,7 +520,7 @@ export default function POS() {
                       <div className="join">
                         <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Decrease ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty - 1)}><Minus className="size-4" aria-hidden="true" /></button>
                         <input className="pos-quantity-input input input-bordered join-item text-center" inputMode="numeric" aria-label={`Quantity of ${l.name}`} value={qtyDraft?.id === l.product_id ? qtyDraft.text : l.qty} disabled={locked}
-                          onChange={(e) => typeQty(l, e.target.value)} onBlur={() => setQtyDraft(null)} />
+                          onChange={(e) => typeQty(l, e.target.value, e.nativeEvent.undoesScan)} onBlur={() => setQtyDraft(null)} />
                         <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Increase ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty + 1)}><Plus className="size-4" aria-hidden="true" /></button>
                       </div>
                       <strong className="money ms-auto text-sm">{pesos(l.price_centavos * l.qty)}</strong>
