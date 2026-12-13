@@ -127,3 +127,33 @@ it('shows the server’s answer when the name was not caught while typing', asyn
   expect(await screen.findByText('You already have “Egg”.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 });
+
+it('renames a category, and keeps the edit open when the name is taken', async () => {
+  let names = ['Snaks', 'Dairy'];
+  apiMock.mockImplementation(async (path, options) => {
+    if (options?.method === 'PUT') {
+      if (options.body.name === 'dairy') throw new Error('A category with this name already exists.');
+      names = [options.body.name, 'Dairy'];
+      return { data: {} };
+    }
+    return path === '/api/product-categories' ? { data: names.map((name, i) => ({ id: `c${i}`, name })) } : { data: [], total: 0 };
+  });
+  const user = userEvent.setup();
+  render(<Products />);
+  await screen.findByRole('option', { name: 'Snaks' });
+  await user.selectOptions(screen.getByLabelText('Filter by category'), 'Snaks');
+  await user.click(screen.getByRole('button', { name: 'Manage categories' }));
+  await user.click(screen.getByRole('button', { name: 'Edit Snaks' }));
+  const input = screen.getByLabelText('New name for Snaks');
+  expect(input).toHaveValue('Snaks');
+  await user.clear(input);
+  await user.type(input, 'dairy{Enter}');
+  expect(await screen.findByText('A category with this name already exists.')).toBeInTheDocument();
+  await user.clear(input);
+  await user.type(input, ' Snacks ');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('button', { name: 'Edit Snacks' })).toBeInTheDocument();
+  expect(apiMock).toHaveBeenCalledWith('/api/product-categories/c0', { method: 'PUT', body: { name: 'Snacks' } });
+  expect(screen.getByLabelText('Filter by category')).toHaveValue('Snacks');
+  expect(screen.queryByText('A category with this name already exists.')).not.toBeInTheDocument();
+});

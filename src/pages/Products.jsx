@@ -263,6 +263,7 @@ export default function Products() {
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [categoryError, setCategoryError] = useState(null);
   const [removing, setRemoving] = useState(null);   // the category waiting for a yes
+  const [renaming, setRenaming] = useState(null);   // { id, name } while a category name is being edited
 
   const toggleArchive = async () => {
     setArchiveBusy(true); setActionError(null);
@@ -318,6 +319,27 @@ export default function Products() {
     }
   };
 
+  const renameCategory = async (event, item) => {
+    event.preventDefault();
+    if (categoryBusy) return;
+    setCategoryError(null);
+    const name = renaming.name.trim();
+    if (!name) { setCategoryError('Enter a category name.'); return; }
+    if (name === item.name) { setRenaming(null); return; }
+    setCategoryBusy(true);
+    try {
+      await api(`/api/product-categories/${item.id}`, { method: 'PUT', body: { name } });
+      setRenaming(null);
+      if (category === item.name) setCategory(name);
+      categories.reload();
+      list.reload();
+    } catch (e) {
+      setCategoryError(e.message);
+    } finally {
+      setCategoryBusy(false);
+    }
+  };
+
   const removeCategory = async (item) => {
     if (categoryBusy) return;
     setCategoryError(null);
@@ -339,7 +361,7 @@ export default function Products() {
       <div className="products-heading">
         <h1 className="page-title">Products</h1>
         {isOwner && <div className="flex gap-2">
-          <button className="btn btn-outline" onClick={() => { setCategoryError(null); setRemoving(null); setCategoryModal(true); }}><Tags className="size-4" aria-hidden="true" />Manage categories</button>
+          <button className="btn btn-outline" onClick={() => { setCategoryError(null); setRemoving(null); setRenaming(null); setCategoryModal(true); }}><Tags className="size-4" aria-hidden="true" />Manage categories</button>
           <button className="btn btn-primary" onClick={() => { setScannerBarcode(''); setScannerStatus({ kind: 'ready', text: 'Ready' }); setEditing('new'); }}><Plus className="size-4" aria-hidden="true" />Add product</button>
         </div>}
       </div>
@@ -412,8 +434,15 @@ export default function Products() {
           <div className="space-y-2">
             {categoryRows.map((item) => (
               <div className="rounded-lg border border-base-300 px-3 py-2" key={item.id}>
-                <div className="flex items-center justify-between gap-2"><span>{item.name}</span>
-                  {removing !== item.id && <button className="btn btn-sm btn-outline btn-error" aria-label={`Remove ${item.name}`} disabled={categoryBusy} onClick={() => setRemoving(item.id)}>Remove</button>}</div>
+                {renaming?.id === item.id ? <form className="flex flex-wrap gap-2" onSubmit={(e) => renameCategory(e, item)}>
+                  <input className="input input-bordered input-sm min-w-0 flex-1" aria-label={`New name for ${item.name}`} value={renaming.name} maxLength={50} autoFocus
+                    onChange={(e) => setRenaming({ id: item.id, name: e.target.value })} />
+                  <button className="btn btn-sm btn-primary" disabled={categoryBusy}>{categoryBusy && <Spin />}Save</button>
+                  <button type="button" className="btn btn-sm btn-outline" disabled={categoryBusy} onClick={() => { setRenaming(null); setCategoryError(null); }}>Cancel</button>
+                </form> : <div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words">{item.name}</span>
+                  {removing !== item.id && <div className="flex shrink-0 gap-2">
+                    <button className="btn btn-sm btn-outline" aria-label={`Edit ${item.name}`} disabled={categoryBusy} onClick={() => { setCategoryError(null); setRemoving(null); setRenaming({ id: item.id, name: item.name }); }}>Edit</button>
+                    <button className="btn btn-sm btn-outline btn-error" aria-label={`Remove ${item.name}`} disabled={categoryBusy} onClick={() => { setRenaming(null); setRemoving(item.id); }}>Remove</button></div>}</div>}
                 {removing === item.id && <div role="alert" className="mt-2">
                   <p className="mb-2 text-sm">Every product in {item.name} will have no category. The products stay, but this cannot be undone.</p>
                   <div className="flex flex-wrap gap-2"><button className="btn btn-sm btn-error" disabled={categoryBusy} onClick={() => removeCategory(item)}>{categoryBusy && <Spin />}Yes, remove it</button>
