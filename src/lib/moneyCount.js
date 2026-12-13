@@ -28,16 +28,16 @@ export function countTotal(rows) {
 }
 
 // A count takes time, so closing the window by accident does not lose it. It is forgotten the next day.
-const keyOf = (name) => `tindahan.money-count:${name}`;
-export function readCount(name) {
+const COUNT_KEY = 'tindahan.money-count:closing';
+export function readCount() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(keyOf(name)));
+    const saved = JSON.parse(window.localStorage.getItem(COUNT_KEY));
     if (saved?.day !== todayYmd()) return {};
     return Object.fromEntries(MONEY.filter(({ value }) => /^\d{1,6}$/.test(saved.pieces?.[value]))
       .map(({ value }) => [value, fromPieces(value, saved.pieces[value])]));
   } catch { return {}; }
 }
-export function saveCount(name, rows) {
+export function saveCount(rows) {
   const pieces = Object.fromEntries(MONEY.filter(({ value }) => rows[value]?.pieces).map(({ value }) => [value, rows[value].pieces]));
-  try { window.localStorage.setItem(keyOf(name), JSON.stringify({ day: todayYmd(), pieces })); } catch { /* it is still on the screen */ }
+  try { window.localStorage.setItem(COUNT_KEY, JSON.stringify({ day: todayYmd(), pieces })); } catch { /* it is still on the screen */ }
 }

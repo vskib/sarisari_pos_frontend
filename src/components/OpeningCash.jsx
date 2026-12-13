@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Banknote, Coins } from 'lucide-react';
+import { Banknote } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { centavosToInput, parsePesos, pesos } from '../lib/money.js';
+import { parsePesos, pesos } from '../lib/money.js';
 import { openingDone, openingSkipped, saveOpening, skipOpening, useOpeningNeeded } from '../lib/openingCash.js';
 import { storeStatus } from '../lib/storeHours.js';
 import Modal from './Modal.jsx';
-import MoneyCounter from './MoneyCounter.jsx';
-import { countTotal, readCount } from '../lib/moneyCount.js';
 import { Spin } from './Ui.jsx';
 
 const WAIT_MS = 3000;   // a slow connection must not keep a customer waiting
 
 function OpeningForm({ saveLabel, skipLabel, onSkip, onSaved }) {
   const [text, setText] = useState('');
-  const [counting, setCounting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [already, setAlready] = useState(null);   // someone recorded a different amount first
@@ -35,12 +32,6 @@ function OpeningForm({ saveLabel, skipLabel, onSkip, onSaved }) {
       <button type="button" className="btn btn-primary h-12 w-full" autoFocus onClick={onSaved}>OK</button>
     </div>
   );
-  const showTotal = (total) => setText(total == null ? '' : centavosToInput(total));
-  const startCounting = () => {
-    setCounting(true);
-    const total = countTotal(readCount('opening'));   // a count that was started earlier today
-    if (total != null) showTotal(total);
-  };
   return (
     <form className="grid w-full gap-3" onSubmit={save}>
       {error && <div role="alert" className="alert alert-error">{error}</div>}
@@ -49,8 +40,6 @@ function OpeningForm({ saveLabel, skipLabel, onSkip, onSaved }) {
         <input id="start-cash" className="input input-bordered h-12 w-full text-lg tabular-nums" inputMode="decimal" placeholder="0.00" autoFocus autoComplete="off"
           value={text} disabled={busy} onChange={(event) => setText(event.target.value)} />
       </div>
-      {counting ? <MoneyCounter name="opening" onTotal={showTotal} />
-        : <button type="button" className="btn btn-outline" onClick={startCounting}><Coins className="size-4" aria-hidden="true" />Count coins and bills</button>}
       <button className="btn btn-primary h-12 w-full" disabled={busy}>{busy && <Spin />}{saveLabel}</button>
       <button type="button" className="btn btn-ghost" disabled={busy} onClick={onSkip}>{skipLabel}</button>
     </form>

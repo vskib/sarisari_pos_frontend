@@ -7,8 +7,8 @@ const sections = [
     intro: 'Start each day by signing in with your store account. The dashboard gives you a quick view of how the tindahan is doing.',
     bullets: [
       'The app asks for the opening cash (panukli) before the first sale of the day. One person enters it for the whole store.',
-      'Tap Count coins and bills to add up the drawer. Tap a coin or bill to add one, or type how many pieces or how much they are worth.',
       'In Cash, check expected cash, and enter the physical cash count when closing.',
+      'For the closing count, you can tap Count coins and bills to add up the drawer. It is optional; you can also just type the total.',
       'Check daily sales (Benta), low-stock, and out-of-stock alerts so popular items are ready for customers.',
       'Check the store status before serving customers. If you cannot sign in, ask the store owner to confirm your account.',
     ],

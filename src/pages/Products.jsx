@@ -361,7 +361,7 @@ export default function Products() {
     <>
       <div className="products-heading">
         <h1 className="page-title">Products</h1>
-        {isOwner && <div className="flex gap-2">
+        {isOwner && <div className="flex flex-wrap gap-2">
           <button className="btn btn-outline" onClick={() => { setCategoryError(null); setRemoving(null); setRenaming(null); setCategoryModal(true); }}><Tags className="size-4" aria-hidden="true" />Manage categories</button>
           <button className="btn btn-primary" onClick={() => { setScannerBarcode(''); setScannerStatus({ kind: 'ready', text: 'Ready' }); setEditing('new'); }}><Plus className="size-4" aria-hidden="true" />Add product</button>
         </div>}

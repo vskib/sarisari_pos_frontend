@@ -151,7 +151,7 @@ export const CashDrawerSkeleton = () => (
   <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
     <Status />
     <div className="flex flex-col gap-2"><div className="text-sm"><Line w="12rem" /></div><div className="flex gap-2"><Box h="2.5rem" /><Box w="4rem" h="2.5rem" className="shrink-0" /></div></div>
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
       <div className="rounded-lg bg-slate-50 p-3"><span className="text-sm"><Line w="10rem" /></span><div className="mt-1 text-2xl"><Line w="8rem" /></div>
         <div className="mt-2 space-y-1 text-xs">{times(4, (index) => <div key={index} className="flex justify-between gap-2"><Line w="6rem" /><Line w="3.5rem" /></div>)}</div></div>
       <div className="flex flex-col gap-2 rounded-lg border border-base-300 p-3"><div className="text-sm"><Line w="11rem" /></div><div className="flex gap-2"><Box h="2.5rem" /><Box w="4rem" h="2.5rem" className="shrink-0" /></div></div>

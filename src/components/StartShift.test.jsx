@@ -82,19 +82,15 @@ describe('opening cash', () => {
   const saved = () => apiMock.mock.calls.filter(([, options]) => options?.method === 'PUT').map(([, options]) => options.body);
   const box = () => screen.findByLabelText('Money in the drawer now (₱)');
 
-  it('asks a cashier right after the owner is notified, counted by piece or by worth', async () => {
+  it('asks a cashier right after the owner is notified, with a plain amount box', async () => {
     reachDrawer(() => MISSING);
     show();
     expect(screen.queryByText(/How much change/)).not.toBeInTheDocument();
     await userEvent.click(startButton());
     expect(await box()).toBeInTheDocument();
     expect(screen.queryByText('The POS')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Count coins and bills' }));
-    await userEvent.type(screen.getByLabelText('How many ₱1'), '250');
-    await userEvent.type(screen.getByLabelText('Worth of ₱5, in pesos'), '300');
-    expect(screen.getByLabelText('How many ₱5')).toHaveValue('60');
-    await userEvent.click(screen.getByRole('button', { name: 'Add one ₱100' }));
-    expect(await box()).toHaveValue('650.00');
+    expect(screen.queryByRole('button', { name: /Count coins and bills/ })).not.toBeInTheDocument();
+    await userEvent.type(await box(), '650');
     await userEvent.click(screen.getByRole('button', { name: 'Save and start selling' }));
     expect(await screen.findByText('The POS')).toBeInTheDocument();
     expect(saved()).toEqual([{ opening_cash_centavos: 65000 }]);

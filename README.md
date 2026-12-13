@@ -27,7 +27,7 @@ The owner manages products, stock, staff accounts, and store-wide reporting. Cas
 
 Once a day, before a cashier’s first sale, the POS asks them to tap **Notify owner and start selling**. The backend emails the active owners, and **My account → Manage cashiers** shows who is active. Selling opens at once, even when the email fails or there is no internet. The email needs the `SMTP_*` settings in the backend README.
 
-Next, the POS asks whoever sells first that day, the owner too, for the **opening cash (panukli)**. It is asked once for the whole store and can be skipped; until it is recorded, a reminder stays on the POS and on the owner’s dashboard. Nobody is made to wait when the connection is slow or down. **Count coins and bills** adds up the drawer by piece or by worth, there and on the Cash page. Only the total is saved to the server.
+Next, the POS asks whoever sells first that day, the owner too, for the **opening cash (panukli)**. It is asked once for the whole store and can be skipped; until it is recorded, a reminder stays on the POS and on the owner’s dashboard. Nobody is made to wait when the connection is slow or down. For the end-of-day count on the Cash page, **Count coins and bills** can add up the drawer by piece or by worth. It is optional: the total can also just be typed. Only the total is saved to the server.
 
 Cashier accounts work from 5:00 AM to midnight, Philippine time (`CASHIER_HOURS` in the backend). After that the owner’s PIN opens a cashier’s account for one hour on that device.
 

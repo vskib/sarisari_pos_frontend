@@ -140,7 +140,7 @@ export default function Sales() {
         <div className="filter-pills" role="group" aria-label="Dates to show">
           {ranges.map(([label, apply, active]) => <button key={label} type="button" aria-pressed={active} onClick={apply}>{label}</button>)}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <label className="flex min-w-0 flex-col text-sm" htmlFor="from"><span className="mb-1 font-medium">From</span><input id="from" type="date" className="input input-bordered w-full" value={from} max={today} onChange={(e) => setRange(e.target.value, to)} /></label>
           <label className="flex min-w-0 flex-col text-sm" htmlFor="to"><span className="mb-1 font-medium">To</span><input id="to" type="date" className="input input-bordered w-full" value={to} max={today} onChange={(e) => setRange(from, e.target.value)} /></label>
         </div>
