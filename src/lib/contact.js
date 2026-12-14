@@ -2,8 +2,22 @@
 // so the website of a store that already uses the app does not advertise to its own cashiers.
 export const INQUIRY = 'Gusto ko nito sa tindahan ko';
 
-const SUBJECT = 'TindaFlow para sa tindahan ko';
-const BODY = 'Hi! Gusto kong gamitin ang TindaFlow sa tindahan ko.\n\nPangalan ng tindahan:\nLugar:\nIlan ang tindera:\nContact number:\n';
+const SUBJECT = 'Inquiry: TindaFlow para sa tindahan ko';
+const BODY = [
+  'Hi! Interesado akong gamitin ang TindaFlow sa tindahan ko.',
+  '',
+  'Pakisagutan ang mga ito bago i-send:',
+  '',
+  '1. Pangalan mo: ',
+  '2. Pangalan ng tindahan: ',
+  '3. Lugar (barangay at bayan o lungsod): ',
+  '4. Cellphone number: ',
+  '5. Ilan ang gagamit (may-ari at mga tindera): ',
+  '6. Gagamitin sa (phone, tablet, o laptop): ',
+  '7. Mga tanong mo: ',
+  '',
+  'Salamat!',
+].join('\r\n');   // email links need this kind of line break
 
 /** The ways to send an inquiry, the preferred one first. Empty when none is set, or when a value is not valid. */
 export function contactLinks(env = import.meta.env) {
