@@ -11,6 +11,6 @@ export function contactLinks(env = import.meta.env) {
   const email = (env.VITE_CONTACT_EMAIL ?? '').trim();
   const links = [];
   if (/^[A-Za-z0-9.]+$/.test(messenger)) links.push({ type: 'messenger', href: `https://m.me/${messenger}`, target: '_blank', rel: 'noopener noreferrer' });
-  if (/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email)) links.push({ type: 'email', href: `mailto:${email}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(BODY)}` });
+  if (/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email)) links.push({ type: 'email', address: email, href: `mailto:${email}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(BODY)}` });
   return links;
 }

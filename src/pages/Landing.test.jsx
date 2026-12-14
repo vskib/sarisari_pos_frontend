@@ -97,6 +97,14 @@ describe('inquiries from other stores', () => {
     expect(screen.getByRole('link', { name: 'O mag-email' }).getAttribute('href')).toMatch(/^mailto:hello@example\.com/);
   });
 
+  it('works with only an email, and shows the address for computers without an email app', () => {
+    vi.stubEnv('VITE_CONTACT_MESSENGER', '');
+    vi.stubEnv('VITE_CONTACT_EMAIL', 'hello@example.com');
+    render(<MemoryRouter><Landing /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Gusto ko nito sa tindahan ko' }).getAttribute('href')).toMatch(/^mailto:hello@example\.com/);
+    expect(screen.getByText('hello@example.com')).toBeInTheDocument();
+  });
+
   it('shows the same button in the demo', () => {
     vi.stubEnv('VITE_CONTACT_MESSENGER', 'sample.page');
     render(<DemoBar />);

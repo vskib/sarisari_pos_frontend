@@ -192,6 +192,7 @@ export default function Landing() {
   }
 
   const contacts = contactLinks();
+  const emailAddress = contacts.find((contact) => contact.address)?.address;
   const guideLabel = isGeneratingGuide ? 'Inihahanda ang PDF…' : 'I-download ang gabay (PDF)';
 
   return (
@@ -266,10 +267,12 @@ export default function Landing() {
             <div>
               <h2>Handa na ang TindaFlow para sa iyong tindahan</h2>
               {contacts.length > 0 && <p>I-message kami at kami ang magse-set up para sa iyo. May sariling account at sariling records ang tindahan mo.</p>}
+              {/* Some computers have no email app, so the button alone may do nothing there. */}
+              {emailAddress && <p>Email: <strong className="select-all break-all">{emailAddress}</strong></p>}
             </div>
             {contacts.length > 0 ? (
               <div className="lp-contact">
-                {contacts.map(({ type, ...link }, index) => (
+                {contacts.map(({ type, address, ...link }, index) => (
                   <a key={type} className={`lp-btn ${index ? 'lp-btn-clear' : 'lp-btn-karton'}`} {...link}>{index ? 'O mag-email' : INQUIRY}</a>
                 ))}
               </div>
