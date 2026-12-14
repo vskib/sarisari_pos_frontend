@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,6 +9,7 @@ vi.mock('../auth/AuthContext.jsx', () => ({
   useAuth: () => ({ status: 'anon', message: null, retry: vi.fn() }),
 }));
 
+import DemoBar from '../demo/DemoBar.jsx';
 import Landing from './Landing.jsx';
 
 describe('Landing user guide download', () => {
@@ -82,5 +83,31 @@ describe('Landing user guide download', () => {
 
     expect(featureSection.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(window.location.hash).toBe(currentHash);
+  });
+});
+
+describe('inquiries from other stores', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('lets a visitor message or email when the contact settings are set', () => {
+    vi.stubEnv('VITE_CONTACT_MESSENGER', 'sample.page');
+    vi.stubEnv('VITE_CONTACT_EMAIL', 'hello@example.com');
+    render(<MemoryRouter><Landing /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Gusto ko nito sa tindahan ko' })).toHaveAttribute('href', 'https://m.me/sample.page');
+    expect(screen.getByRole('link', { name: 'O mag-email' }).getAttribute('href')).toMatch(/^mailto:hello@example\.com/);
+  });
+
+  it('shows the same button in the demo', () => {
+    vi.stubEnv('VITE_CONTACT_MESSENGER', 'sample.page');
+    render(<DemoBar />);
+    expect(screen.getByRole('link', { name: 'Gusto ko nito sa tindahan ko' })).toHaveAttribute('href', 'https://m.me/sample.page');
+  });
+
+  it('shows only sign-in on the website of a store that already uses the app', () => {
+    vi.stubEnv('VITE_CONTACT_MESSENGER', '');
+    vi.stubEnv('VITE_CONTACT_EMAIL', '');
+    render(<MemoryRouter><Landing /></MemoryRouter>);
+    expect(screen.queryByText('Gusto ko nito sa tindahan ko')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Magsimula na' })).toBeInTheDocument();
   });
 });

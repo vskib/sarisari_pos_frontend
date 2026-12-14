@@ -91,6 +91,8 @@
 
 .lp-final { padding-block: clamp(3rem, 6vw, 4.5rem); color: #fff; background: var(--shade); }
 .lp-final .lp-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.75rem; }
+.lp-final p { max-width: 52ch; margin-top: .75rem; color: #d3e2d9; font-size: 1.125rem; }
+.lp-contact { display: flex; flex-wrap: wrap; gap: .75rem; }
 .lp-footer { color: #d3e2d9; background: var(--shade); font-size: 1rem; }
 .lp-footer .lp-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.25rem; border-top: 1px solid rgb(255 255 255 / .2); }
 .lp-footer img { width: 16rem; height: auto; }
@@ -114,7 +116,7 @@
   .lp-wrap { width: calc(100% - 2rem); }
   .lp-feature:not(.is-phone) .lp-shot { display: block; width: min(100%, 20rem); margin-inline: auto; border: 8px solid var(--ink); border-radius: 1.75rem; }
   .lp-more { grid-template-columns: minmax(0, 1fr); }
-  .lp-actions .lp-btn { width: 100%; }
+  .lp-actions .lp-btn, .lp-contact, .lp-contact .lp-btn { width: 100%; }
   .lp-hang { gap: .5rem; }
   .lp-hang .pos-product-details { padding: .5rem; }
   .lp-hang .price-tag { padding-right: .35rem; font-size: .9375rem; }

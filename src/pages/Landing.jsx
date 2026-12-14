@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import { demoLink } from '../demo/mode.js';
 import { categoryColor } from '../lib/categoryColor.js';
+import { contactLinks, INQUIRY } from '../lib/contact.js';
 import { sway } from '../lib/sway.js';
 import { generateUserGuidePdf } from '../utils/generateUserGuidePdf.js';
 
@@ -190,6 +191,7 @@ export default function Landing() {
     );
   }
 
+  const contacts = contactLinks();
   const guideLabel = isGeneratingGuide ? 'Inihahanda ang PDF…' : 'I-download ang gabay (PDF)';
 
   return (
@@ -259,10 +261,19 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-final">
+        <section className="lp-final" id="contact">
           <div className="lp-wrap">
-            <h2>Handa na ang TindaFlow para sa iyong tindahan</h2>
-            <Link className="lp-btn lp-btn-karton" to="/login">Magsimula na</Link>
+            <div>
+              <h2>Handa na ang TindaFlow para sa iyong tindahan</h2>
+              {contacts.length > 0 && <p>I-message kami at kami ang magse-set up para sa iyo. May sariling account at sariling records ang tindahan mo.</p>}
+            </div>
+            {contacts.length > 0 ? (
+              <div className="lp-contact">
+                {contacts.map(({ type, ...link }, index) => (
+                  <a key={type} className={`lp-btn ${index ? 'lp-btn-clear' : 'lp-btn-karton'}`} {...link}>{index ? 'O mag-email' : INQUIRY}</a>
+                ))}
+              </div>
+            ) : <Link className="lp-btn lp-btn-karton" to="/login">Magsimula na</Link>}
           </div>
         </section>
       </main>
@@ -275,6 +286,7 @@ export default function Landing() {
             <SectionLink to="features">Features</SectionLink>
             <SectionLink to="how-it-works">How it works</SectionLink>
             <SectionLink to="guide">Gabay</SectionLink>
+            {contacts.length > 0 && <SectionLink to="contact">Para sa tindahan mo</SectionLink>}
             <Link to="/privacy">Privacy</Link>
             <Link to="/login">Mag-sign in</Link>
           </nav>

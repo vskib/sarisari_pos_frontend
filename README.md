@@ -1,9 +1,9 @@
-# Che’s Tindahan frontend
+# TindaFlow frontend
 
 ## Local setup
 
 1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env.local` and fill in the Supabase project URL, the Supabase **anon/public** key, and the API URL.
+2. Create a file named `.env.local` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the Supabase **anon/public** key), and `VITE_API_URL`.
 3. Start the backend from `../tindahan_backend` so it is available at the API URL. The default local API URL is `http://localhost:3000`.
 4. Run `npm ci`, then `npm run dev` in this folder.
 
@@ -20,6 +20,10 @@ Apply `../supabase/migrations/002_add_product_images.sql` to the Supabase projec
 ## Public demo
 
 **Try the demo** on the landing page opens `/?demo=owner` or `/?demo=cashier`. It shows a made-up store from `src/demo/data.js`, never contacts the API or Supabase, and refuses every change. When an API response changes shape, change the demo data too.
+
+## Inquiries from other stores
+
+On the main website, set `VITE_CONTACT_MESSENGER` (the part after `m.me/` in your Messenger link), `VITE_CONTACT_EMAIL`, or both. Visitors then see **Gusto ko nito sa tindahan ko** on the landing page and in the demo. Both values are public. Leave them out on the website of a store that already uses the app. To set up a new store, follow `../supabase/new-store/README.md`.
 
 ## Reports and backup
 
