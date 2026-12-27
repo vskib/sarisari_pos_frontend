@@ -299,3 +299,100 @@ describe('POS product cards', () => {
     expect(apiMock).toHaveBeenCalledWith('/api/products/by-barcode?barcode=12345678');
   });
 });
+
+describe('POS undo', () => {
+  const milk = { id: 'p1', name: 'Canned Milk', barcode: '48001234', category: 'Dairy', price_centavos: 5500, stock_qty: 50, low_stock_threshold: 1, sale_mode: 'individual' };
+  const cola = { ...milk, id: 'p2', name: 'Cola', barcode: '99887766', price_centavos: 2000 };
+  const state = (rows) => ({ data: { data: rows }, loading: false, error: null, reload: vi.fn() });
+  let user;
+  const tap = (name) => user.click(screen.getByRole('button', { name }));
+  const add = (name) => user.click(screen.getByText(name, { selector: '.pos-product-name' }).closest('button'));
+  const lines = () => screen.queryAllByLabelText(/^Quantity of /).map((box) => [box.getAttribute('aria-label').slice(12), box.value]);
+  const undo = () => screen.queryByRole('button', { name: 'Undo' });
+  beforeEach(async () => {
+    window.localStorage.clear(); useFetchMock.mockReset(); apiMock.mockReset();
+    const states = [state([milk, cola]), state([]), state([{ id: 'c2', name: 'Cora Santos', outstanding_centavos: 0 }])];
+    useFetchMock.mockImplementation(() => states[(useFetchMock.mock.calls.length - 1) % states.length]);
+    user = userEvent.setup();
+    render(<POS />);
+    await add('Canned Milk'); await tap('Increase Canned Milk'); await tap('Increase Canned Milk');
+    await add('Cola');
+  });
+
+  it('brings back a removed item in its place with its quantity', async () => {
+    await tap('Remove Canned Milk');
+    expect(screen.getByText('Removed Canned Milk')).toBeInTheDocument();
+    expect(lines()).toEqual([['Cola', '1']]);
+    await tap('Undo');
+    expect(lines()).toEqual([['Canned Milk', '3'], ['Cola', '1']]);
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it('offers Undo when the quantity goes from 1 to 0', async () => {
+    await tap('Decrease Cola');
+    expect(screen.getByText('Removed Cola')).toBeInTheDocument();
+    await tap('Undo');
+    expect(lines()).toEqual([['Canned Milk', '3'], ['Cola', '1']]);
+  });
+
+  it('brings back a cleared order with the customer', async () => {
+    await tap('Charge to Utang');
+    await user.selectOptions(screen.getByLabelText('Utang customer'), 'c2');
+    await tap('Clear all items');
+    expect(screen.getByText('Order cleared')).toBeInTheDocument();
+    expect(lines()).toEqual([]);
+    await tap('Undo');
+    expect(lines()).toEqual([['Canned Milk', '3'], ['Cola', '1']]);
+    expect(screen.getByLabelText('Utang customer')).toHaveValue('c2');
+  });
+
+  it('brings back a cleared order with the cash typed', async () => {
+    fireEvent.change(screen.getByLabelText('Cash received (₱)'), { target: { value: '500' } });
+    await tap('Clear all items');
+    expect(screen.getByLabelText('Cash received (₱)')).toHaveValue('');
+    await tap('Undo');
+    expect(screen.getByLabelText('Cash received (₱)')).toHaveValue('500');
+  });
+
+  it('undoes only the latest removal', async () => {
+    await tap('Remove Canned Milk'); await tap('Remove Cola');
+    await tap('Undo');
+    expect(lines()).toEqual([['Cola', '1']]);
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['adding a product', () => add('Cola')],
+    ['adding a custom item', async () => {
+      await tap('Custom item');
+      fireEvent.change(screen.getByLabelText('Item name'), { target: { value: 'Ice' } });
+      fireEvent.change(screen.getByLabelText('Price each (₱)'), { target: { value: '5' } });
+      await tap('Add to order');
+    }],
+    ['changing a quantity', () => tap('Increase Cola')],
+    ['completing the sale', async () => { apiMock.mockReturnValue(new Promise(() => {})); await tap('Exact'); await tap('Complete sale'); }],
+  ])('stops offering Undo after %s', async (_, move) => {
+    await tap('Remove Canned Milk');
+    expect(undo()).toBeInTheDocument();
+    await move();
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it('lets a scan through while Undo shows, and then stops offering it', async () => {
+    apiMock.mockResolvedValue({ data: cola });
+    await tap('Remove Canned Milk');
+    await user.keyboard('99887766{Enter}');
+    expect(await screen.findByLabelText('Quantity of Cola')).toHaveValue('2');
+    expect(undo()).not.toBeInTheDocument();
+  });
+
+  it('does not offer Undo after a finished sale', async () => {
+    apiMock.mockResolvedValue({ data: {
+      sale_id: 's1', txn_no: 'TXN-1', created_at: '2026-12-12T01:00:00Z', cashier_name: 'Ana', store_name: 'Store',
+      total_centavos: 18500, cash_received_centavos: 18500, change_centavos: 0, payment_method: 'cash', items: [],
+    } });
+    await tap('Exact'); await tap('Complete sale');
+    await user.click(await screen.findByRole('button', { name: 'Next customer' }));
+    expect(undo()).not.toBeInTheDocument();
+  });
+});

@@ -21,6 +21,7 @@ const sections = [
       'Cashier accounts work from 5:00 AM to midnight. After that, the owner can type their PIN on the cashier’s device to open the account for 1 hour.',
       'Find products by name, browse category pills, choose Mga paborito (Favorites), or scan a barcode when available.',
       'Use Mabilis na dagdag / sariling halaga (PHP amount) for unbarcoded or custom-priced items such as yelo, bawang, and tingi.',
+      'Removed the wrong item? Tap Undo within 6 seconds.',
       'For Cash, choose a quick preset bill (PHP 20, PHP 50, PHP 100, PHP 200, PHP 500, or PHP 1,000) or enter the amount received. Check Sukli (change) before completing the sale.',
       'Choose GCash / Maya for e-wallet payments, and confirm the customer has completed the transfer.',
       'Choose Utang / Lista only for an existing customer tab. Confirm the right customer before charging the order.',

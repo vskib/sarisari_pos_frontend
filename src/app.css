@@ -148,6 +148,9 @@
 .pos-cart-panel { position: sticky; top: 4.75rem; display: flex; min-width: 0; height: min(760px, calc(100dvh - 6.5rem)); flex-direction: column; overflow: hidden; }
 .pos-cart-header { flex: none; }
 .pos-cart-items { min-height: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; }
+.undo-bar { display: flex; min-height: 2.75rem; flex: none; align-items: center; justify-content: space-between; gap: .75rem; padding-left: .75rem; color: #fff; background: var(--ink); font-size: .875rem; }
+.undo-button { min-height: 2.75rem; flex: none; padding-inline: 1rem; color: var(--karton); font-weight: 700; cursor: pointer; }
+.app-shell .undo-button:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .pos-cart-line { display: grid; gap: .3rem; padding: .5rem .5rem .5rem .75rem; }
 .pos-cart-footer { display: flex; max-height: 78%; min-height: 0; flex: none; flex-direction: column; gap: .35rem; overflow: hidden; border-top: 1px solid var(--line); padding: .75rem; }
 .pos-payment-details { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; margin: -3px; padding: 3px; }

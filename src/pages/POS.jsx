@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { isAmbiguous } from '../lib/checkout.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
-import { MAX_QTY, addCustomItem, addProduct, refreshCart, setQty, removeLine, cartTotal, cartCount, toCheckoutItems } from '../lib/cart.js';
+import { MAX_QTY, addCustomItem, addProduct, refreshCart, setQty, removeLine, restoreLine, cartTotal, cartCount, toCheckoutItems } from '../lib/cart.js';
 import { pesos, parsePesos, centavosToInput } from '../lib/money.js';
 import { categoryColor } from '../lib/categoryColor.js';
 import { sway } from '../lib/sway.js';
@@ -21,6 +21,7 @@ import CashierLimitNote from '../components/CashierLimitNote.jsx';
 import PrivacyReminder from '../components/PrivacyReminder.jsx';
 import BarcodeScanner, { useHidBarcodeScanner } from '../components/BarcodeScanner.jsx';
 import ScannerStatus from '../components/ScannerStatus.jsx';
+import UndoBar from '../components/UndoBar.jsx';
 import { ErrorAlert, Empty, Spin } from '../components/Ui.jsx';
 import { CategoryPillsSkeleton, ProductTilesSkeleton } from '../components/Skeletons.jsx';
 const CATALOG_STEP = 60;   // product cards drawn at a time, so large catalogs stay fast on phones
@@ -84,6 +85,7 @@ export default function POS() {
   const [cashText, setCashText] = useState(restoredAttempt?.cashText ?? draft?.cashText ?? '');
   const [paymentMethod, setPaymentMethod] = useState(restoredAttempt?.paymentMethod ?? draft?.paymentMethod ?? 'cash');
   const [customerId, setCustomerId] = useState(restoredAttempt?.customerId ?? draft?.customerId ?? '');
+  const [undo, setUndo] = useState(null);   // { key, text, restore } for the last removal
   const [qtyDraft, setQtyDraft] = useState(null);   // { id, text } while a quantity box is blank or 0
   const lastQty = useRef(null);   // { id, qty } from just before that box was emptied
   const [orderVisible, setOrderVisible] = useState(false);
@@ -156,6 +158,17 @@ export default function POS() {
     try { window.localStorage.removeItem(storageKey); } catch { /* The in-memory attempt is still cleared. */ }
   };
 
+  const offerUndo = (text, restore) => setUndo((last) => ({ key: (last?.key ?? 0) + 1, text, restore }));
+  const removeWithUndo = (l) => {
+    const index = cart.indexOf(l);
+    setCart((c) => removeLine(c, l.product_id));
+    offerUndo(`Removed ${l.name}`, () => setCart((c) => restoreLine(c, l, index)));
+  };
+  const clearWithUndo = () => {
+    resetOrder();
+    offerUndo('Order cleared', () => { setCart(cart); setCashText(cashText); setPaymentMethod(paymentMethod); setCustomerId(customerId); });
+  };
+
   const add = (p) => {
     if (locked) return;
     const unitsPerSale = p.sale_mode === 'bundle' ? p.pack_size : 1;
@@ -174,14 +187,15 @@ export default function POS() {
       return;
     }
     setMessage(isExpired(p) ? { kind: 'warning', text: `Check ${p.name} before selling it. Some may have expired on ${formatDay(p.expiry_date)}.` } : null);
-    setCart((c) => addProduct(c, p));
+    setCart((c) => addProduct(c, p)); setUndo(null);
   };
   const changeQty = (l, qty) => {
     if (locked || !Number.isInteger(qty)) return;
+    if (qty <= 0) { removeWithUndo(l); return; }
     if (!l.custom && qty > l.stock) setMessage({ kind: 'warning', text: l.sale_mode === 'bundle'
       ? `Only ${l.stock} bundles of ${l.name} remain in stock.`
       : `Only ${l.stock} ${l.name} remain in stock.` });
-    setCart((c) => setQty(c, l.product_id, qty));
+    setCart((c) => setQty(c, l.product_id, qty)); setUndo(null);
   };
   const typeQty = (l, text, undoesScan = false) => {
     if (!/^\d*$/.test(text)) return;
@@ -218,7 +232,7 @@ export default function POS() {
     }
     const qty = Number(customQty);
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return;   // the form already asks for a whole number
-    setCart((current) => addCustomItem(current, customName.trim(), amount, qty));
+    setCart((current) => addCustomItem(current, customName.trim(), amount, qty)); setUndo(null);
     setCustomName(''); setCustomAmount(''); setCustomQty('1'); setCustomOpen(false); setMessage(null);
   };
   const createCustomer = async (event) => {
@@ -353,7 +367,7 @@ export default function POS() {
     });
     const { key, items, cash: cashSent, paymentMethod: methodSent, customerId: customerSent } = attempt.current;
     inFlight.current = true;
-    setPhase('submitting'); setMessage(null);
+    setPhase('submitting'); setMessage(null); setUndo(null);
     try {
       const res = await api('/api/checkout', { method: 'POST', timeout: 12_000, body: {
         idempotency_key: key, items, cash_received_centavos: cashSent,
@@ -503,7 +517,7 @@ export default function POS() {
             <strong className="text-base">Current order</strong>
             <div className="flex items-center gap-2">
               {phase === 'idle' && cart.length > 0 && (
-                <button type="button" className="btn btn-ghost btn-sm text-base-content/70" onClick={resetOrder}>Clear all items</button>
+                <button type="button" className="btn btn-ghost btn-sm text-base-content/70" onClick={clearWithUndo}>Clear all items</button>
               )}
               <span className="badge badge-neutral">{cartCount(cart)} {cartCount(cart) === 1 ? 'item' : 'items'}</span>
             </div>
@@ -528,12 +542,15 @@ export default function POS() {
                       </div>
                       <strong className="money ms-auto text-sm">{pesos(l.price_centavos * l.qty)}</strong>
                       <button type="button" className="btn btn-sm btn-ghost px-2 text-error" aria-label={`Remove ${l.name}`} disabled={locked}
-                        onClick={() => setCart((c) => removeLine(c, l.product_id))}><X className="size-4" aria-hidden="true" /></button>
+                        onClick={() => removeWithUndo(l)}><X className="size-4" aria-hidden="true" /></button>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
+          </div>
+          <div aria-live="polite">
+            {undo && <UndoBar key={undo.key} text={undo.text} onExpire={() => setUndo(null)} onUndo={() => { undo.restore(); setUndo(null); }} />}
           </div>
           <div className="pos-cart-footer">
             <div className="pos-payment-details">

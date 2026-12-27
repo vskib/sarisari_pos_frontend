@@ -48,6 +48,9 @@ export function refreshCart(cart, products) {
   });
   return { cart: lines, gone, changed };
 }
+/** Puts a removed line back where it was. */
+export const restoreLine = (cart, line, index) => (cart.some((l) => l.product_id === line.product_id)
+  ? cart : [...cart.slice(0, index), line, ...cart.slice(index)]);
 export const removeLine = (cart, id) => cart.filter((l) => l.product_id !== id);
 export const cartTotal = (cart) => cart.reduce((sum, l) => sum + l.price_centavos * l.qty, 0);
 export const cartCount = (cart) => cart.reduce((sum, l) => sum + l.qty, 0);
