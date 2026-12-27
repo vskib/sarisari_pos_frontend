@@ -426,7 +426,7 @@ export default function Products() {
         onClose={() => { setEditing(null); setScannerBarcode(''); }} onSaved={() => { setEditing(null); setScannerBarcode(''); list.reload(); categories.reload(); }} />}
       {categoryModal && (
         <Modal title="Manage categories" onClose={() => !categoryBusy && setCategoryModal(false)}
-          footer={<button className="btn btn-outline btn-secondary" onClick={() => setCategoryModal(false)}>Close</button>}>
+          footer={<button className="btn btn-outline btn-secondary" onClick={() => setCategoryModal(false)} disabled={categoryBusy}>Close</button>}>
           {categoryError && <div className="alert alert-error">{categoryError}</div>}
           <form className="mb-4 flex gap-2" onSubmit={addCategory}>
             <input className="input input-bordered w-full" aria-label="New category name" placeholder="New category name" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} />

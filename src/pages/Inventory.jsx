@@ -45,7 +45,7 @@ function useStockSave(product, button, { onClose, onSaved }) {
       await api(`/api/products/${product.id}/stock-adjustments`, { method: 'POST', body: { id, ...body } });
       onSaved();
     } catch (e) {
-      setError(saveError(e, button)); setUnsure(isAmbiguous(e)); setSettled(alreadySaved(e)); setBusy(false);
+      setError(saveError(e, button)); setUnsure((was) => was || isAmbiguous(e)); setSettled(alreadySaved(e)); setBusy(false);
     }
   };
   const startOver = () => { renewId(); setUnsure(false); };
@@ -183,6 +183,7 @@ function StockTab({ find = '' }) {
   const done = () => { setAdjusting(null); setUnpacking(null); low.reload(); expiring.reload(); list.reload(); };
   const rows = list.data?.data ?? [];
   const onBarcodeScan = async (barcode) => {
+    if (adjusting || unpacking) return;   // the open form, and what was typed in it, belong to one product
     setScannerStatus({ kind: 'processing', text: 'Processing' });
     setSearch(barcode);
     setPage(1);

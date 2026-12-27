@@ -39,6 +39,7 @@ it.each([
   await submit(user);
   await waitFor(() => expect(refuse).toBeTypeOf('function'));
   await user.keyboard('{Escape}');
+  for (const button of screen.getByRole('dialog').querySelectorAll('.modal-action button')) if (/^(Cancel|Close)$/.test(button.textContent)) await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   await act(async () => refuse());
   expect(within(screen.getByRole('dialog')).getByText('Not saved')).toBeInTheDocument();

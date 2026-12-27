@@ -155,6 +155,35 @@ describe('sending a stock change again', () => {
     expect(sent()).toHaveLength(1);
   });
 
+  it('keeps the open form when another product is scanned', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 })];
+    const usual = apiMock.getMockImplementation();
+    apiMock.mockImplementation(async (path, options) => (path.includes('by-barcode') ? { data: { ...cola, id: 'p2', name: 'Peanuts' } } : usual(path, options)));
+    const dialog = await adjust(user);
+    const box = await dialog.findByLabelText('Quantity received');
+    await user.type(box, '10');
+    await user.click(save(dialog));
+    await dialog.findByText(/We are not sure/);
+    await user.click(box);
+    await user.keyboard('48001234{Enter}');
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    expect(screen.getByRole('dialog', { name: 'Adjust stock: Cola' })).toBeInTheDocument();
+    expect(box).toHaveValue('10');
+  });
+
+  it('refreshes the list on closing after an unsure save, even if a later try is refused', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 }), failure({ status: 429, message: 'Too many tries.' })];
+    const dialog = await adjust(user);
+    await user.type(await dialog.findByLabelText('Quantity received'), '10');
+    await user.click(save(dialog));
+    await dialog.findByText(/We are not sure/);
+    await user.click(save(dialog));
+    await dialog.findByText('Too many tries.');
+    const before = listLoads();
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(listLoads()).toBe(before + 1));
+  });
+
   it('stops when the first try was saved with other details', async () => {
     const user = userEvent.setup(); answers = [failure({ status: 409, code: 'IDEMPOTENCY_KEY_REUSED', message: 'Already saved.' })];
     const dialog = await adjust(user);

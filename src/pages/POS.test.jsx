@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const { useFetchMock, apiMock } = vi.hoisted(() => ({ useFetchMock: vi.fn(), apiMock: vi.fn() }));
@@ -384,6 +384,22 @@ describe('POS undo', () => {
     await user.keyboard('99887766{Enter}');
     expect(await screen.findByLabelText('Quantity of Cola')).toHaveValue('2');
     expect(undo()).not.toBeInTheDocument();
+  });
+
+  it('gives each removal its own 6 seconds, then keeps the space so the buttons below stay put', async () => {
+    vi.useFakeTimers();
+    try {
+      const remove = (name) => fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+      const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
+      remove('Canned Milk'); wait(4000);
+      remove('Cola'); wait(5999);
+      expect(undo()).toBeInTheDocument();
+      wait(1);
+      expect(undo()).not.toBeInTheDocument();
+      expect(document.querySelector('.undo-place')).toHaveClass('keeps-space');
+      fireEvent.click(screen.getByText('Cola', { selector: '.pos-product-name' }).closest('button'));
+      expect(document.querySelector('.undo-place')).not.toHaveClass('keeps-space');
+    } finally { vi.useRealTimers(); }
   });
 
   it('does not offer Undo after a finished sale', async () => {

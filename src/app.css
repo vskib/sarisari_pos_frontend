@@ -247,6 +247,7 @@ body { padding-right: var(--safe-right); padding-left: var(--safe-left); }
   .utang-layout:not(.is-detail) .utang-detail, .utang-layout.is-detail .utang-list { display: none; }
   .pos-cart-panel { position: static; height: auto; overflow: clip; }
   /* In view above the menu even when the end of the order is not. Clip, not hidden, lets it stick. */
+  .undo-place.keeps-space { min-height: 2.75rem; }   /* nothing below moves under a thumb when Undo runs out */
   .undo-place { position: sticky; bottom: calc(72px + var(--safe-bottom)); z-index: 5; }
   .pos-cart-items { max-height: 40vh; }
   .pos-cart-footer { max-height: none; }

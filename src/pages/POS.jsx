@@ -85,7 +85,7 @@ export default function POS() {
   const [cashText, setCashText] = useState(restoredAttempt?.cashText ?? draft?.cashText ?? '');
   const [paymentMethod, setPaymentMethod] = useState(restoredAttempt?.paymentMethod ?? draft?.paymentMethod ?? 'cash');
   const [customerId, setCustomerId] = useState(restoredAttempt?.customerId ?? draft?.customerId ?? '');
-  const [undo, setUndo] = useState(null);   // { key, text, restore } for the last removal
+  const [undo, setUndo] = useState(null);   // { key, text, restore, expired } for the last removal
   const [qtyDraft, setQtyDraft] = useState(null);   // { id, text } while a quantity box is blank or 0
   const lastQty = useRef(null);   // { id, qty } from just before that box was emptied
   const [orderVisible, setOrderVisible] = useState(false);
@@ -549,8 +549,8 @@ export default function POS() {
               </ul>
             )}
           </div>
-          <div className="undo-place" aria-live="polite">
-            {undo && <UndoBar key={undo.key} text={undo.text} onExpire={() => setUndo(null)} onUndo={() => { undo.restore(); setUndo(null); }} />}
+          <div className={`undo-place${undo?.expired ? ' keeps-space' : ''}`} aria-live="polite">
+            {undo && !undo.expired && <UndoBar key={undo.key} text={undo.text} onExpire={() => setUndo((last) => last && { ...last, expired: true })} onUndo={() => { undo.restore(); setUndo(null); }} />}
           </div>
           <div className="pos-cart-footer">
             <div className="pos-payment-details">
