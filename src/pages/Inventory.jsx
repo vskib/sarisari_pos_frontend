@@ -6,6 +6,8 @@ import { useDebounced, useFetch } from '../lib/hooks.js';
 import { REASONS, formatDateTime, formatDay } from '../lib/format.js';
 import { daysLeft, daysLeftText } from '../lib/expiry.js';
 import { pesos } from '../lib/money.js';
+import { isAmbiguous } from '../lib/checkout.js';
+import { alreadySaved, saveError, useSaveId } from '../lib/saveOnce.js';
 import ScannerStatus from '../components/ScannerStatus.jsx';
 import Modal from '../components/Modal.jsx';
 import DeliveryCost, { MarginNote, readTotalPaid } from '../components/DeliveryCost.jsx';
@@ -30,6 +32,28 @@ const LABEL = {
   stock_count_correction: 'Actual count', other: 'Quantity',
 };
 
+/** Sends one stock change. `settled`: an earlier try was saved with other details, so this form is finished. */
+function useStockSave(product, button, { onClose, onSaved }) {
+  const [id, renewId] = useSaveId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [unsure, setUnsure] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const send = async (body) => {
+    setBusy(true); setError(null);
+    try {
+      await api(`/api/products/${product.id}/stock-adjustments`, { method: 'POST', body: { id, ...body } });
+      onSaved();
+    } catch (e) {
+      setError(saveError(e, button)); setUnsure(isAmbiguous(e)); setSettled(alreadySaved(e)); setBusy(false);
+    }
+  };
+  const startOver = () => { renewId(); setUnsure(false); };
+  // The stock may have changed after an unsure save, so show it again.
+  const close = () => { if (!busy) (unsure || settled ? onSaved : onClose)(); };
+  return { busy, setBusy, error, setError, unsure, settled, send, startOver, close };
+}
+
 function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery' }) {
   // Load the CURRENT stock so a count correction is computed from fresh numbers.
   const fresh = useFetch(() => api(`/api/products/${product.id}`), [product.id]);
@@ -42,8 +66,7 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
   const [note, setNote] = useState('');
   const [expiryText, setExpiryText] = useState(null);   // null until changed
   const [paidText, setPaidText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const { busy, setBusy, error, setError, unsure, settled, send, startOver, close } = useStockSave(product, 'Save', { onClose, onSaved });
 
   const n = /^\d{1,7}$/.test(qty.trim()) ? Number(qty.trim()) : null;
   let delta = null;
@@ -64,28 +87,29 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
   else if (reason === 'other' && !note.trim()) problem = null;
   const needsNote = reason === 'other' && !note.trim();
   const totalPaid = reason === 'new_delivery' ? readTotalPaid(paidText) : undefined;   // null: not a proper amount
-  const canSave = delta !== null && delta !== 0 && !problem && !needsNote && totalPaid !== null && !busy;
+  const canSave = delta !== null && delta !== 0 && !problem && !needsNote && totalPaid !== null && !busy && !settled;
 
   const save = async () => {
     setBusy(true); setError(null);
     try {
       if (reason === 'stock_count_correction') {
         const { data: latest } = await api(`/api/products/${product.id}`);
+        if (unsure && latest.stock_qty === n) { onSaved(); return; }   // the first try did get through
         if (latest.stock_qty !== current || latest.updated_at !== currentProduct?.updated_at) {
           setRefreshedProduct(latest);
           setQty('');
+          startOver();
           setError('Someone sold or added stock while you were counting, so nothing was saved. Please count again and enter the new number.');
           setBusy(false);
           return;
         }
       }
-      await api(`/api/products/${product.id}/stock-adjustments`, { method: 'POST', body: { delta, reason, ...(note.trim() ? { note: note.trim() } : {}), ...(asksExpiry ? { expiry_date: expiry || null } : {}), ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) } });
-      onSaved();
-    } catch (e) { setError(e.message); setBusy(false); }
+    } catch (e) { setError(e.message); setBusy(false); return; }   // only looked at the stock, nothing was sent
+    await send({ delta, reason, ...(note.trim() ? { note: note.trim() } : {}), ...(asksExpiry ? { expiry_date: expiry || null } : {}), ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) });
   };
   return (
-    <Modal title={`${reason === 'stock_count_correction' ? 'Count stock' : 'Adjust stock'}: ${product.name}`} onClose={onClose}
-      footer={<><button className="btn btn-outline btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
+    <Modal title={`${reason === 'stock_count_correction' ? 'Count stock' : 'Adjust stock'}: ${product.name}`} onClose={close}
+      footer={<><button className="btn btn-outline btn-secondary" onClick={close} disabled={busy}>Cancel</button>
         <button className="btn btn-primary" onClick={save} disabled={!canSave}>{busy && <Spin />}Save</button></>}>
       {fresh.loading && !fresh.data ? <LineSkeleton w="11rem" /> : <ErrorAlert error={fresh.error} onRetry={fresh.reload} />}
       {current !== null && <p>Current system stock: <strong>{current}</strong>{reason === 'stock_count_correction' && ' · Enter the actual count.'}</p>}
@@ -96,7 +120,7 @@ function AdjustModal({ product, onClose, onSaved, initialReason = 'new_delivery'
       {reason === 'other' && <div className="mb-3"><label className="label-text block font-medium" htmlFor="dir">Action</label>
         <select id="dir" className="select select-bordered" value={dir} disabled={busy} onChange={(e) => setDir(e.target.value)}><option value="add">Add to stock</option><option value="remove">Remove from stock</option></select></div>}
       <div className="mb-3"><label className="label-text block font-medium" htmlFor="qty">{LABEL[reason]}</label>
-        <input id="qty" className={`input input-bordered w-full ${problem ? 'input-error' : ''}`} inputMode="numeric" disabled={busy} value={qty} onChange={(e) => { setQty(e.target.value); setError(null); }} />
+        <input id="qty" className={`input input-bordered w-full ${problem ? 'input-error' : ''}`} inputMode="numeric" disabled={busy} value={qty} onChange={(e) => { setQty(e.target.value); if (!settled) setError(null); }} />
         {problem && <div className="text-sm text-error">{problem}</div>}</div>
       {reason === 'new_delivery' && currentProduct && <DeliveryCost product={currentProduct} pieces={n ?? 0} text={paidText} onChange={setPaidText} disabled={busy} />}
       {asksExpiry && <div className="mb-3"><label className="label-text block font-medium" htmlFor="adjust-expiry">Earliest expiry date on the shelf (optional)</label>
@@ -114,28 +138,20 @@ function UnpackModal({ product, onClose, onSaved }) {
   const [packCount, setPackCount] = useState('1');
   const [unitsPerPack, setUnitsPerPack] = useState('');
   const [paidText, setPaidText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const { busy, error, settled, send, close } = useStockSave(product, 'Add converted stock', { onClose, onSaved });
   const count = /^\d{1,5}$/.test(packCount) ? Number(packCount) : 0;
   const units = /^\d{1,5}$/.test(unitsPerPack) ? Number(unitsPerPack) : 0;
   const totalUnits = count * units;
   const totalPaid = readTotalPaid(paidText);
   const valid = count > 0 && units > 0 && totalUnits <= 1_000_000 && packLabel.trim().length > 0 && totalPaid !== null;
   const save = async () => {
-    if (!valid || busy) return;
-    setBusy(true); setError(null);
-    try {
-      await api(`/api/products/${product.id}/stock-adjustments`, {
-        method: 'POST',
-        body: { delta: totalUnits, reason: 'new_delivery', note: `Opened ${count} ${packLabel.trim()} × ${units} units = ${totalUnits} units`, ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) },
-      });
-      onSaved();
-    } catch (e) { setError(e.message); setBusy(false); }
+    if (!valid || busy || settled) return;
+    await send({ delta: totalUnits, reason: 'new_delivery', note: `Opened ${count} ${packLabel.trim()} × ${units} units = ${totalUnits} units`, ...(totalPaid ? { total_cost_centavos: totalPaid } : {}) });
   };
   return (
-    <Modal title={`Unpack / convert · ${product.name}`} onClose={() => !busy && onClose()}
-      footer={<><button className="btn btn-outline btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
-        <button className="btn btn-primary" onClick={save} disabled={!valid || busy}>{busy && <Spin />}Add converted stock</button></>}>
+    <Modal title={`Unpack / convert · ${product.name}`} onClose={close}
+      footer={<><button className="btn btn-outline btn-secondary" onClick={close} disabled={busy}>Cancel</button>
+        <button className="btn btn-primary" onClick={save} disabled={!valid || busy || settled}>{busy && <Spin />}Add converted stock</button></>}>
       <p className="text-sm text-base-content/60">Enter the received wholesale packs and units per pack. Stock will be recorded as individual units, and the conversion will appear in movement history.</p>
       {error && <div role="alert" className="alert alert-error mb-3">{error}</div>}
       <div className="grid grid-cols-12 gap-3">

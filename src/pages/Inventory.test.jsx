@@ -1,5 +1,5 @@
-import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -54,7 +54,7 @@ it('records what a delivery cost and warns when little is left to earn', async (
   expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
   await user.clear(paid); await user.type(paid, '190');
   await user.click(dialog.getByRole('button', { name: 'Save' }));
-  expect(apiMock).toHaveBeenCalledWith('/api/products/p1/stock-adjustments', { method: 'POST', body: { delta: 10, reason: 'new_delivery', expiry_date: null, total_cost_centavos: 19_000 } });
+  expect(apiMock).toHaveBeenCalledWith('/api/products/p1/stock-adjustments', { method: 'POST', body: { id: expect.any(String), delta: 10, reason: 'new_delivery', expiry_date: null, total_cost_centavos: 19_000 } });
 });
 
 it('makes a shopping list that can be changed before it is sent', async () => {
@@ -69,4 +69,102 @@ it('makes a shopping list that can be changed before it is sent', async () => {
   expect(text).toContain('- Cola: 24 pcs');
   expect(text).not.toContain('Peanuts');
   expect(shoppingText([{ name: 'Cola', qty: 1 }], '2026-12-13')).toBe('Shopping list, Dec 13, 2026\n- Cola: 1 pc');
+});
+
+describe('sending a stock change again', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const failure = (fields) => Object.assign(new Error(fields.message ?? 'No internet'), fields);
+  let answers; let stock;
+  const sent = () => apiMock.mock.calls.filter(([, options]) => options?.method === 'POST').map(([, options]) => options.body);
+  const listLoads = () => apiMock.mock.calls.filter(([path]) => path.startsWith('/api/products?page=')).length;
+  beforeEach(() => {
+    answers = []; stock = 4;
+    const usual = apiMock.getMockImplementation();
+    apiMock.mockImplementation(async (path, options = {}) => {
+      if (options.method) { const answer = answers.shift(); if (answer) throw answer; return { data: {} }; }
+      if (path === '/api/products/p1') return { data: { ...cola, stock_qty: stock } };
+      return usual(path, options);
+    });
+  });
+  const adjust = async (user) => {
+    open();
+    await user.click(await screen.findByRole('button', { name: 'Add / adjust stock' }));
+    return within(screen.getByRole('dialog'));
+  };
+  const save = (dialog) => dialog.getByRole('button', { name: 'Save' });
+
+  it('sends a delivery again with the same id after a lost answer', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 })];
+    const dialog = await adjust(user);
+    await user.type(await dialog.findByLabelText('Quantity received'), '10');
+    await user.click(save(dialog));
+    expect(await dialog.findByText('We are not sure if this was saved. Press Save again. It will never be saved twice.')).toBeInTheDocument();
+    await user.click(save(dialog));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const [first, second] = sent();
+    expect(first.id).toMatch(UUID);
+    expect(second).toEqual(first);
+  });
+
+  it('does the same when unpacking', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 })];
+    open();
+    await user.click(await screen.findByRole('button', { name: /Unpack/ }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByLabelText('Retail units per pack'), '24');
+    const add = dialog.getByRole('button', { name: 'Add converted stock' });
+    await user.click(add);
+    expect(await dialog.findByRole('alert')).toHaveTextContent('We are not sure if this was saved. Press Add converted stock again. It will never be saved twice.');
+    await user.click(add);
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    const [first, second] = sent();
+    expect(first.id).toMatch(UUID);
+    expect(second).toEqual(first);
+  });
+
+  const count = async (user, dialog, text) => {
+    const box = await dialog.findByLabelText('Actual count');
+    await user.clear(box); await user.type(box, text);
+    await user.click(save(dialog));
+  };
+  it('uses a new id once a stock count has been refreshed', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 })];
+    const dialog = await adjust(user);
+    await user.selectOptions(dialog.getByLabelText('Reason'), 'stock_count_correction');
+    await count(user, dialog, '9');
+    await dialog.findByText(/We are not sure/);
+    stock = 7;
+    await user.click(save(dialog));
+    await dialog.findByText(/Please count again/);
+    await count(user, dialog, '6');
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    const [first, second] = sent();
+    expect([first.delta, second.delta]).toEqual([5, -1]);
+    expect(second.id).not.toBe(first.id);
+  });
+
+  it('sees that a count was saved by the first try', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 0 })];
+    const dialog = await adjust(user);
+    await user.selectOptions(dialog.getByLabelText('Reason'), 'stock_count_correction');
+    await count(user, dialog, '9');
+    await dialog.findByText(/We are not sure/);
+    stock = 9;
+    await user.click(save(dialog));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('stops when the first try was saved with other details', async () => {
+    const user = userEvent.setup(); answers = [failure({ status: 409, code: 'IDEMPOTENCY_KEY_REUSED', message: 'Already saved.' })];
+    const dialog = await adjust(user);
+    await user.type(await dialog.findByLabelText('Quantity received'), '10');
+    await user.click(save(dialog));
+    expect(await dialog.findByText('Already saved.')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Quantity received'), '1');
+    expect(save(dialog)).toBeDisabled();
+    const before = listLoads();
+    await user.click(dialog.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(listLoads()).toBe(before + 1));
+  });
 });

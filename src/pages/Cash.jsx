@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { useFetch } from '../lib/hooks.js';
 import { todayYmd } from '../lib/format.js';
 import { parsePesos, pesos } from '../lib/money.js';
+import { alreadySaved, saveError, useSaveId } from '../lib/saveOnce.js';
 import CashDrawer from '../components/CashDrawer.jsx';
 import Modal from '../components/Modal.jsx';
 import { Empty, ErrorAlert, Spin } from '../components/Ui.jsx';
@@ -19,6 +20,7 @@ function Expenses() {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('cash');
+  const [saveId, renewSaveId] = useSaveId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -29,6 +31,8 @@ function Expenses() {
   // The drawer above subtracts today's expenses, so ask it to refresh.
   const changed = () => { expenses.reload(); window.dispatchEvent(new Event('cash-drawer-update')); };
 
+  const startNext = () => { setDescription(''); setAmount(''); renewSaveId(); changed(); };
+
   const add = async (event) => {
     event.preventDefault();
     const amount_centavos = parsePesos(amount);
@@ -38,11 +42,12 @@ function Expenses() {
     }
     setSaving(true); setError(null);
     try {
-      await api('/api/expenses', { method: 'POST', body: { expense_date: date, description: description.trim(), amount_centavos, payment_method: method } });
-      setDescription(''); setAmount('');
-      changed();
-    } catch (e) { setError(e.message); }
-    finally { setSaving(false); }
+      await api('/api/expenses', { method: 'POST', body: { id: saveId, expense_date: date, description: description.trim(), amount_centavos, payment_method: method } });
+      startNext();
+    } catch (e) {
+      setError(saveError(e, 'Add expense'));
+      if (alreadySaved(e)) startNext();
+    } finally { setSaving(false); }
   };
   const remove = async () => {
     setDeleteBusy(true); setDeleteError(null);
