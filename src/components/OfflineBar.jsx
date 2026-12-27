@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CloudUpload, TriangleAlert, WifiOff } from 'lucide-react';
+import { AlertIcon, OfflineIcon, UploadIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { subscribeConnection } from '../lib/connection.js';
 import { formatDateTime } from '../lib/format.js';
@@ -69,13 +69,13 @@ export default function OfflineBar() {
 
   return (
     <div className="offline-bars" aria-live="polite">
-      {offline && <p className="offline-bar is-offline"><WifiOff className="size-5" aria-hidden="true" />
+      {offline && <p className="offline-bar is-offline"><OfflineIcon className="size-5" aria-hidden="true" />
         <span><strong>No internet.</strong> You can keep selling. {waiting ? `${waiting} on this device will upload later.` : 'Sales and Utang payments will be kept on this device.'}</span>
         {pathname !== '/pos' && <Link to="/pos">Go to Sell</Link>}</p>}
-      {!offline && waiting && <p className="offline-bar"><CloudUpload className="size-5" aria-hidden="true" /><span>Uploading {waiting} made without internet…</span></p>}
-      {words(refused) && <p className="offline-bar is-refused"><TriangleAlert className="size-5" aria-hidden="true" />
+      {!offline && waiting && <p className="offline-bar"><UploadIcon className="size-5" aria-hidden="true" /><span>Uploading {waiting} made without internet…</span></p>}
+      {words(refused) && <p className="offline-bar is-refused"><AlertIcon className="size-5" aria-hidden="true" />
         <span>{words(refused)} could not be uploaded.</span><button type="button" onClick={() => setReviewing(true)}>Review</button></p>}
-      {words(others) && <p className="offline-bar"><CloudUpload className="size-5" aria-hidden="true" />
+      {words(others) && <p className="offline-bar"><UploadIcon className="size-5" aria-hidden="true" />
         <span>{words(others)} by {[...new Set(others.flat().map((row) => row.cashier_name))].join(' and ')} will upload when they sign in on this device.</span></p>}
       {reviewing && <Refused sales={refused[0]} payments={refused[1]} cashierId={profile.id} onClose={() => setReviewing(false)} />}
     </div>

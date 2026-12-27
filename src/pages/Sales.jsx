@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Printer } from 'lucide-react';
+import { PrintIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useFetch } from '../lib/hooks.js';
@@ -31,7 +31,7 @@ function SaleDetail({ id, isOwner, onClose, onVoided }) {
   if (sale && voiding) return <VoidSale sale={sale} isOwner={isOwner} onCancel={() => setVoiding(false)} onVoided={() => { setVoiding(false); d.reload(); onVoided(); }} />;
   return (
     <Modal title="Sale details" onClose={onClose}
-      footer={<>{sale && !isVoided(sale) && <button className="btn btn-outline btn-error me-auto" onClick={() => setVoiding(true)}>Void sale</button>}<button className="btn btn-outline btn-secondary" onClick={() => window.print()} disabled={!receipt}><Printer className="size-4" aria-hidden="true" />Print copy</button>
+      footer={<>{sale && !isVoided(sale) && <button className="btn btn-outline btn-error me-auto" onClick={() => setVoiding(true)}>Void sale</button>}<button className="btn btn-outline btn-secondary" onClick={() => window.print()} disabled={!receipt}><PrintIcon className="size-4" aria-hidden="true" />Print copy</button>
         <button className="btn btn-primary" onClick={onClose}>Close</button></>}>
       {d.loading && !receipt && <SaleDetailSkeleton />}
       <ErrorAlert error={d.error} onRetry={d.reload} />

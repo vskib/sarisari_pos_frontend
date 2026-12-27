@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, Banknote, Coins, RefreshCw } from 'lucide-react';
+import { CashIcon, CoinsAppIcon, RefreshIcon, SwapIcon } from './icons.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useFetch } from '../lib/hooks.js';
@@ -145,12 +145,12 @@ export default function CashDrawer() {
   return (
     <section className="card mb-4 border border-base-300 bg-base-100 shadow-sm" aria-label="Cash drawer">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
-        <div className="flex items-center gap-2"><Banknote className="size-5 text-success" aria-hidden="true" /><div>
+        <div className="flex items-center gap-2"><CashIcon className="size-5 text-success" aria-hidden="true" /><div>
           <strong>Cash drawer today</strong>
           <div className="text-xs text-base-content/60">Shared by everyone in the store</div>
         </div></div>
         <button type="button" className="btn btn-ghost btn-sm" aria-label="Refresh cash drawer" onClick={drawer.reload} disabled={drawer.loading}>
-          <RefreshCw className="size-4" aria-hidden="true" />
+          <RefreshIcon className="size-4" aria-hidden="true" />
         </button>
       </div>
       {drawer.loading && !data ? <CashDrawerSkeleton /> : drawer.error ? <div className="p-4"><ErrorAlert error={drawer.error} onRetry={drawer.reload} /></div> : (
@@ -164,7 +164,7 @@ export default function CashDrawer() {
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium">Cash taken out or added today</span>
-              <button type="button" className="btn btn-outline btn-primary" onClick={() => setMoving(true)}><ArrowRightLeft className="size-4" aria-hidden="true" />Cash in or out</button>
+              <button type="button" className="btn btn-outline btn-primary" onClick={() => setMoving(true)}><SwapIcon className="size-4" aria-hidden="true" />Cash in or out</button>
             </div>
             {data.movements?.length > 0 ? <ul className="divide-y divide-base-300 border-y border-base-300">{data.movements.map((move) => (
               <li key={move.id} className="flex items-center gap-3 py-2 text-sm">
@@ -195,7 +195,7 @@ export default function CashDrawer() {
                   value={countedText} onChange={(event) => { edits.current.counted_cash_centavos += 1; setCountedText(event.target.value); }} />
                 <button className="btn btn-outline btn-primary" type="submit" disabled={saving || countedAmount == null}>Save</button>
               </div>
-              <button type="button" className="btn btn-outline btn-sm h-auto py-1.5 sm:self-start" disabled={saving} onClick={() => setCounting(true)}><Coins className="size-4" aria-hidden="true" />Count coins and bills (optional)</button>
+              <button type="button" className="btn btn-outline btn-sm h-auto py-1.5 sm:self-start" disabled={saving} onClick={() => setCounting(true)}><CoinsAppIcon className="size-4" aria-hidden="true" />Count coins and bills (optional)</button>
               {balanceLabel && <strong className={`text-sm tabular-nums ${variance === 0 ? 'text-success' : variance > 0 ? 'text-primary' : 'text-error'}`}>
                 {balanceLabel}{variance !== 0 && <> · <span className="tabular-nums">{pesos(Math.abs(variance))}</span></>}
               </strong>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Flashlight } from 'lucide-react';
+import { FlashIcon } from './icons.jsx';
 import { AIM, createDecoder, frameRegion, PASSES } from '../lib/barcodeReader.js';
 import Modal from './Modal.jsx';
 
@@ -225,7 +225,7 @@ export default function BarcodeScanner({ onClose, onScan }) {
             {ZOOMS.map((value) => <button key={value} type="button" className={`btn join-item ${zoom === value ? 'btn-primary' : 'btn-outline'}`}
               aria-label={`Zoom ${value} times`} aria-pressed={zoom === value} disabled={starting} onClick={() => changeZoom(value)}>{value}×</button>)}
           </div>
-          {light !== null && <button type="button" className={`btn ${light ? 'btn-primary' : 'btn-outline'}`} aria-pressed={light} onClick={toggleLight}><Flashlight className="size-4" aria-hidden="true" />Light</button>}
+          {light !== null && <button type="button" className={`btn ${light ? 'btn-primary' : 'btn-outline'}`} aria-pressed={light} onClick={toggleLight}><FlashIcon className="size-4" aria-hidden="true" />Light</button>}
         </div>
       </>}
     </Modal>

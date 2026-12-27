@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Banknote, Bell, KeyRound, PackageX, ReceiptText, TriangleAlert, UserRound } from 'lucide-react';
+import { AccountIcon, AlertIcon, BellAppIcon, CashIcon, PasswordIcon, ProductIcon, SalesIcon } from './icons.jsx';
 import { api } from '../lib/api.js';
 import { formatDateTime, formatDay, formatTime, todayYmd } from '../lib/format.js';
 import { useFetch } from '../lib/hooks.js';
@@ -21,21 +21,21 @@ const PIN_USE = {
 /** What each kind says, and the page it opens. */
 export function describe(row) {
   switch (row.type) {
-    case 'shift_started': return { icon: UserRound, title: `${row.name} started selling`, detail: `Started at ${formatTime(row.started_at)}`, to: '/account' };
-    case 'sale_voided': return { icon: ReceiptText, title: `${row.name} voided a ${pesos(row.total_centavos)} sale`, detail: `Reason: ${row.reason}`, to: '/sales', state: { saleId: row.sale_id } };
-    case 'out_of_stock': return { icon: PackageX, title: `${row.product_name} ran out`, detail: 'Restock it to keep selling', to: '/inventory', state: { search: row.product_name } };
+    case 'shift_started': return { icon: AccountIcon, title: `${row.name} started selling`, detail: `Started at ${formatTime(row.started_at)}`, to: '/account' };
+    case 'sale_voided': return { icon: SalesIcon, title: `${row.name} voided a ${pesos(row.total_centavos)} sale`, detail: `Reason: ${row.reason}`, to: '/sales', state: { saleId: row.sale_id } };
+    case 'out_of_stock': return { icon: ProductIcon, title: `${row.product_name} ran out`, detail: 'Restock it to keep selling', to: '/inventory', state: { search: row.product_name } };
     case 'cash_difference': {
       const difference = row.counted_centavos - row.expected_centavos;
       return {
-        icon: Banknote, title: `Cash is ${difference < 0 ? 'short' : 'over'} by ${pesos(Math.abs(difference))}`,
+        icon: CashIcon, title: `Cash is ${difference < 0 ? 'short' : 'over'} by ${pesos(Math.abs(difference))}`,
         detail: `${formatDay(row.date)}: counted ${pesos(row.counted_centavos)}, expected ${pesos(row.expected_centavos)}`,
         ...(row.date === todayYmd() ? { to: '/cash' } : { to: '/sales', state: { day: row.date } }),   // the Cash page only shows today
       };
     }
-    case 'wrong_pins': return { icon: TriangleAlert, title: `${row.count} wrong PIN tries on ${row.name}’s account`, detail: PIN_USE[row.purpose], to: '/account' };
-    case 'after_hours_opened': return { icon: KeyRound, title: `${row.name}’s account was opened after hours`, detail: 'If this was not you, change your PIN now', to: '/account' };
-    case 'offline_price': return { icon: TriangleAlert, title: `Check a ${pesos(row.total_centavos)} offline sale by ${row.name}`, detail: 'A price or bundle size does not match your product list', to: '/sales', state: { saleId: row.sale_id } };
-    case 'offline_limit': return { icon: TriangleAlert, title: `${row.name}’s offline Utang sale went over the limit`, detail: `${pesos(row.total_centavos)} sale made without internet`, to: '/sales', state: { saleId: row.sale_id } };
+    case 'wrong_pins': return { icon: AlertIcon, title: `${row.count} wrong PIN tries on ${row.name}’s account`, detail: PIN_USE[row.purpose], to: '/account' };
+    case 'after_hours_opened': return { icon: PasswordIcon, title: `${row.name}’s account was opened after hours`, detail: 'If this was not you, change your PIN now', to: '/account' };
+    case 'offline_price': return { icon: AlertIcon, title: `Check a ${pesos(row.total_centavos)} offline sale by ${row.name}`, detail: 'A price or bundle size does not match your product list', to: '/sales', state: { saleId: row.sale_id } };
+    case 'offline_limit': return { icon: AlertIcon, title: `${row.name}’s offline Utang sale went over the limit`, detail: `${pesos(row.total_centavos)} sale made without internet`, to: '/sales', state: { saleId: row.sale_id } };
     default: return null;   // a kind that this version of the app does not know yet
   }
 }
@@ -80,7 +80,7 @@ export default function NotificationBell({ profile }) {
   return (
     <div className="relative" ref={box}>
       <button type="button" className="app-bell" aria-expanded={open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} onClick={toggle}>
-        <Bell className="size-5" aria-hidden="true" />
+        <BellAppIcon className="size-5" aria-hidden="true" />
         {unread > 0 && <span className="app-bell-count" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && <section className="app-bell-list" aria-label="Notifications">

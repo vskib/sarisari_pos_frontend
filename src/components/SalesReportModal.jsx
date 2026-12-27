@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { DownloadIcon, PrintIcon } from './icons.jsx';
 import Modal from './Modal.jsx';
 import { ErrorAlert, Spin } from './Ui.jsx';
 import { ReportSkeleton } from './Skeletons.jsx';
@@ -60,9 +60,9 @@ export default function SalesReportModal({ onClose, from, to, period, profile, r
   return (
     <Modal title="Sales report" onClose={onClose} size="max-w-3xl"
       footer={<>
-        <button type="button" className="btn btn-outline btn-secondary" onClick={() => window.print()} disabled={!ready}><Printer className="size-4" aria-hidden="true" />Print</button>
+        <button type="button" className="btn btn-outline btn-secondary" onClick={() => window.print()} disabled={!ready}><PrintIcon className="size-4" aria-hidden="true" />Print</button>
         <button type="button" className="btn btn-primary" onClick={download} disabled={!ready || saving}>
-          {saving ? <Spin /> : <Download className="size-4" aria-hidden="true" />}Download {TYPES[options.type]}</button>
+          {saving ? <Spin /> : <DownloadIcon className="size-4" aria-hidden="true" />}Download {TYPES[options.type]}</button>
       </>}>
       <style>{`@media print { @page { size: A4 ${options.orientation}; margin: 12mm; } }`}</style>
       <div className="mb-5 flex flex-wrap gap-x-8 gap-y-3 border-b border-base-300 pb-5">

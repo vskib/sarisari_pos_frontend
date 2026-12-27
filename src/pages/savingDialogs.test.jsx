@@ -28,14 +28,14 @@ const press = (user, name) => user.click(within(screen.getByRole('dialog')).getB
 
 it.each([
   ['the product form', <Products />, 'Edit', async (user) => press(user, 'Save')],
-  ['archiving a product', <Products />, 'Archive', async (user) => press(user, 'Archive')],
+  ['archiving a product', <Products />, 'Sell Cola', async (user) => press(user, 'Archive')],
   ['a new category', <Products />, 'Manage categories', async (user) => { type('New category name', 'Drinks'); await press(user, 'Add'); }],
   ['a new cashier', <ManageCashiers />, 'Add cashier', async (user) => { type('Full name', 'Ben'); type(/^Email/, 'ben@example.com'); type('First password', 'long-enough-1'); await press(user, 'Add cashier'); }],
   ['a new customer', <Utang />, 'Add customer', async (user) => { type('Name', 'Ben'); await press(user, 'Save customer'); }],
 ])('keeps %s open until the save is answered', async (_, page, opener, submit) => {
   const user = userEvent.setup();
   render(<MemoryRouter>{page}</MemoryRouter>);
-  await user.click(await screen.findByRole('button', { name: opener }));
+  await user.click(await screen.findByRole(opener === 'Sell Cola' ? 'switch' : 'button', { name: opener }));
   await submit(user);
   await waitFor(() => expect(refuse).toBeTypeOf('function'));
   await user.keyboard('{Escape}');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { DownloadIcon } from './icons.jsx';
 import { downloadBackup, lastBackup } from '../lib/backup.js';
 import { formatDateTime } from '../lib/format.js';
 import { useOffline } from '../lib/hooks.js';
@@ -31,7 +31,7 @@ export default function BackupCard() {
         {msg && <div role={msg.kind === 'error' ? 'alert' : 'status'} className={`alert alert-${msg.kind}`}>{msg.text}</div>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={run} disabled={offline || progress !== null}>
-            {progress !== null ? <><Spin />Preparing… {progress}%</> : <><Download className="size-4" aria-hidden="true" />Download backup</>}</button>
+            {progress !== null ? <><Spin />Preparing… {progress}%</> : <><DownloadIcon className="size-4" aria-hidden="true" />Download backup</>}</button>
           <span className="text-sm text-base-content/70">{offline ? 'Needs internet.' : last ? `Last backup on this device: ${formatDateTime(last)}` : 'No backup from this device yet.'}</span>
         </div>
       </div>

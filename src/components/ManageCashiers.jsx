@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { AddPersonIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { easyPassword, newPasswordText, ownerInboxEmail } from '../lib/cashierAccount.js';
@@ -178,7 +178,7 @@ export default function ManageCashiers() {
     <section className="card mb-3 border border-base-300 bg-base-100 shadow-sm" aria-labelledby="cashiers-title">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
         <h2 id="cashiers-title" className="font-semibold">Manage cashiers</h2>
-        <button className="btn btn-primary" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden="true" />Add cashier</button>
+        <button className="btn btn-primary" onClick={() => setAdding(true)}><AddPersonIcon className="size-4" aria-hidden="true" />Add cashier</button>
       </div>
       <ErrorAlert error={users.error} onRetry={users.reload} />
       {shifts.error && !users.error && <p className="px-4 pt-3 text-sm text-base-content/70">Cannot check who is active right now.</p>}

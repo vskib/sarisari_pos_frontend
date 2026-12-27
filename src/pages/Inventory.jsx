@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CalendarClock, ClipboardList, TriangleAlert } from 'lucide-react';
+import { AlertIcon, CalendarIcon, InventoryIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useDebounced, useFetch } from '../lib/hooks.js';
 import { REASONS, formatDateTime, formatDay } from '../lib/format.js';
@@ -199,7 +199,7 @@ function StockTab({ find = '' }) {
   return (
     <>
       {expiring.data?.data.length > 0 && <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><CalendarClock className="size-4 text-warning" aria-hidden="true" /><strong>Expired or expiring within 30 days</strong> <span className="badge badge-warning ms-1">{expiring.data.data.length}</span></div>
+        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><CalendarIcon className="size-4 text-warning" aria-hidden="true" /><strong>Expired or expiring within 30 days</strong> <span className="badge badge-warning ms-1">{expiring.data.data.length}</span></div>
         <ul className="divide-y divide-base-300 px-4">{expiring.data.data.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
             <span className="min-w-0"><strong className="font-semibold">{p.name}</strong><span className={`block text-sm ${p.expired ? 'text-error' : 'text-base-content/70'}`}>{p.expired ? 'Expired' : daysLeftText(daysLeft(p))} ({formatDay(p.expiry_date)}), {p.stock_qty} in stock</span></span>
@@ -207,8 +207,8 @@ function StockTab({ find = '' }) {
           </li>))}</ul>
       </div>}
       <div className="card mb-3 border border-base-300 bg-base-100 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><TriangleAlert className="size-4 text-warning" aria-hidden="true" /><strong>Low or out of stock</strong> {low.data && <span className="badge badge-warning ms-1">{low.data.total}</span>}
-          {low.data?.data.length > 0 && <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setShopping(true)}><ClipboardList className="size-4" aria-hidden="true" />Shopping list</button>}</div>
+        <div className="flex items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3"><AlertIcon className="size-4 text-warning" aria-hidden="true" /><strong>Low or out of stock</strong> {low.data && <span className="badge badge-warning ms-1">{low.data.total}</span>}
+          {low.data?.data.length > 0 && <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setShopping(true)}><InventoryIcon className="size-4" aria-hidden="true" />Shopping list</button>}</div>
         <div className="card-body">
           <ErrorAlert error={low.error} onRetry={low.reload} />
           {low.data && low.data.data.length === 0 && <span className="text-success">All products are sufficiently stocked.</span>}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellRing, CircleCheck, LoaderCircle, TriangleAlert, WifiOff } from 'lucide-react';
+import { AlertIcon, BellSentIcon, DoneIcon, OfflineIcon, WaitIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { DEMO } from '../demo/mode.js';
 import { useOffline } from '../lib/hooks.js';
@@ -8,10 +8,10 @@ import { startedToday, startShift } from '../lib/shift.js';
 import OpeningCash from './OpeningCash.jsx';
 
 const NOTES = {
-  sending: { icon: LoaderCircle, text: 'Telling the owner that you started…' },
-  told: { icon: CircleCheck, text: 'The owner was emailed that you started selling.' },
-  later: { icon: WifiOff, text: 'No internet. The owner will be emailed when it is back.' },
-  failed: { icon: TriangleAlert, text: 'The email to the owner was not sent. Please tell them yourself. You can keep selling.' },
+  sending: { icon: WaitIcon, text: 'Telling the owner that you started…' },
+  told: { icon: DoneIcon, text: 'The owner was emailed that you started selling.' },
+  later: { icon: OfflineIcon, text: 'No internet. The owner will be emailed when it is back.' },
+  failed: { icon: AlertIcon, text: 'The email to the owner was not sent. Please tell them yourself. You can keep selling.' },
 };
 
 function Gate({ profile, children }) {
@@ -33,7 +33,7 @@ function Gate({ profile, children }) {
   if (!open) return (
     <section className="card mx-auto mt-4 max-w-lg border border-base-300 bg-base-100 sm:mt-12" aria-labelledby="start-title">
       <div className="card-body items-start gap-4">
-        <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><BellRing className="size-6" aria-hidden="true" /></span>
+        <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><BellSentIcon className="size-6" aria-hidden="true" /></span>
         <h1 id="start-title" className="page-title">Ready to sell, {profile.full_name.trim().split(/\s+/)[0]}?</h1>
         <p>Let the owner know before you start. They get an email with your name and the time, and can see when you are active in the app.</p>
         {offline && <p className="text-sm">No internet right now. You can start, and the owner will be emailed when it is back.</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, Package, Plus, Search, Tags } from 'lucide-react';
+import { CameraAppIcon, CategoryIcon, PlusAppIcon, SearchIcon, TagAppIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useDebounced, useFetch } from '../lib/hooks.js';
@@ -168,7 +168,7 @@ function ProductForm({ product, categoryOptions, onSaved, onClose, initialBarcod
           onChange={(e) => { set('name')(e); setErrors((previous) => ({ ...previous, name: undefined })); }} /></Field>
         <Field id="barcode" error={errors.barcode} label="Barcode / SKU (optional)"><div className="flex gap-2">
           <input id="barcode" className={cls('barcode')} value={f.barcode} onChange={(e) => setBarcode(e.target.value)} />
-          <button type="button" className="btn btn-outline btn-primary btn-square shrink-0" aria-label="Scan barcode with the camera" title="Scan barcode with the camera" onClick={() => setScanning(true)}><Camera className="size-5" aria-hidden="true" /></button>
+          <button type="button" className="btn btn-outline btn-primary btn-square shrink-0" aria-label="Scan barcode with the camera" title="Scan barcode with the camera" onClick={() => setScanning(true)}><CameraAppIcon className="size-5" aria-hidden="true" /></button>
         </div></Field>
         <Field id="category" error={errors.category} label="Category">
           <select id="category" className={`select select-bordered w-full ${errors.category && !newCategory ? 'select-error' : ''}`} value={newCategory ? NEW_CATEGORY : f.category}
@@ -362,8 +362,8 @@ export default function Products() {
       <div className="products-heading">
         <h1 className="page-title">Products</h1>
         {isOwner && <div className="flex flex-wrap gap-2">
-          <button className="btn btn-outline" onClick={() => { setCategoryError(null); setRemoving(null); setRenaming(null); setCategoryModal(true); }}><Tags className="size-4" aria-hidden="true" />Manage categories</button>
-          <button className="btn btn-primary" onClick={() => { setScannerBarcode(''); setScannerStatus({ kind: 'ready', text: 'Ready' }); setEditing('new'); }}><Plus className="size-4" aria-hidden="true" />Add product</button>
+          <button className="btn btn-outline" onClick={() => { setCategoryError(null); setRemoving(null); setRenaming(null); setCategoryModal(true); }}><TagAppIcon className="size-4" aria-hidden="true" />Manage categories</button>
+          <button className="btn btn-primary" onClick={() => { setScannerBarcode(''); setScannerStatus({ kind: 'ready', text: 'Ready' }); setEditing('new'); }}><PlusAppIcon className="size-4" aria-hidden="true" />Add product</button>
         </div>}
       </div>
       <div className="products-toolbar">
@@ -375,7 +375,7 @@ export default function Products() {
         </div>}
         <div className="products-filter-row">
           <label className="search-field">
-            <Search className="size-4" aria-hidden="true" />
+            <SearchIcon className="size-4" aria-hidden="true" />
             <input placeholder="Search products" aria-label="Search products by name, barcode, or category" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           </label>
           <select className="select select-bordered" aria-label="Filter by category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
@@ -393,12 +393,12 @@ export default function Products() {
               {list.loading && !list.data && <SkeletonRows cells={[
                 { kind: 'title', thumb: true }, { label: 'Category', w: '4.25rem' }, { label: 'Barcode', w: '5.4rem' }, { label: 'Sold as', w: '4rem' }, { label: 'Sale price', money: true, w: '3rem' },
                 isOwner && { label: 'Cost', money: true, w: '3rem' }, { label: 'In stock', money: true, w: '1.5rem' },
-                isOwner && { label: 'Status', kind: 'badge', w: '3.75rem' }, isOwner && { kind: 'actions', buttons: ['3.25rem', '4.75rem'] },
+                isOwner && { label: 'Status', kind: 'badge', w: '6rem' }, isOwner && { kind: 'actions', buttons: ['3.25rem'] },
               ]} />}
               {rows.map((p) => (
                 <tr key={p.id} className={p.is_active ? '' : 'text-base-content/50'}>
                   <td className="stack-title"><div className="flex items-center gap-2">
-                    <span className="products-thumb" style={{ '--pack': categoryColor(p.category) }}>{p.image_path ? <img src={productImageUrl(p.image_path)} alt="" /> : <Package className="size-4" aria-hidden="true" />}</span>
+                    <span className="products-thumb" style={{ '--pack': categoryColor(p.category) }}>{p.image_path ? <img src={productImageUrl(p.image_path)} alt="" /> : <CategoryIcon category={p.category} />}</span>
                     <span className="products-name">{p.name}</span>
                   </div></td><td data-label="Category">{p.category || '—'}</td><td data-label="Barcode">{p.barcode ?? '—'}</td>
                   <td data-label="Sold as">{p.sale_mode === 'bundle' ? 'Bundle' : 'Individual'}</td>
@@ -408,10 +408,10 @@ export default function Products() {
                   {isOwner && <td className="money" data-label="Cost"><span>{p.cost_centavos != null ? pesos(p.cost_centavos) : '—'}{p.sale_mode === 'bundle' && p.cost_centavos != null && ' each'}
                     {p.is_active && <MarginNote product={p} />}</span></td>}
                   <td className="money" data-label="In stock">{p.stock_qty} {p.is_active && p.stock_qty <= p.low_stock_threshold && <span className={`badge ms-1 ${p.stock_qty === 0 ? 'inventory-status-out' : 'inventory-status-low'}`}>{p.stock_qty === 0 ? 'Out' : 'Low'}</span>}</td>
-                  {isOwner && <td data-label="Status">{p.is_active ? <span className="badge inventory-status-in">Active</span> : <span className="badge badge-neutral">Archived</span>}</td>}
+                  {isOwner && <td data-label="Status"><span className="inline-flex items-center gap-2">
+                    <button type="button" role="switch" className="switch" aria-checked={p.is_active} aria-label={`Sell ${p.name}`} onClick={() => { setActionError(null); setArchiving(p); }} />{p.is_active ? 'Active' : 'Archived'}</span></td>}
                   {isOwner && <td className="stack-actions text-right whitespace-nowrap">
-                    <button className="btn btn-sm btn-outline btn-primary me-1" onClick={() => setEditing(p)}>Edit</button>
-                    <button className="btn btn-sm btn-outline btn-secondary" onClick={() => { setActionError(null); setArchiving(p); }}>{p.is_active ? 'Archive' : 'Restore'}</button>
+                    <button className="btn btn-sm btn-outline btn-primary" onClick={() => setEditing(p)}>Edit</button>
                   </td>}
                 </tr>
               ))}

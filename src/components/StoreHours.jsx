@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, KeyRound, LockKeyhole } from 'lucide-react';
+import { ClockAppIcon, LockIcon, PasswordIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { subscribeConnection } from '../lib/connection.js';
@@ -34,7 +34,7 @@ function StoreClosed({ profile }) {
     <main className="app-shell grid min-h-screen place-items-center p-4">
       <section className="card w-full max-w-md border border-base-300 bg-base-100" aria-labelledby="closed-title">
         <div className="card-body gap-4">
-          <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><LockKeyhole className="size-6" aria-hidden="true" /></span>
+          <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><LockIcon className="size-6" aria-hidden="true" /></span>
           <div><h1 id="closed-title" className="page-title">The store is closed</h1>
             <p className="mt-2">Hi {profile.full_name.trim().split(/\s+/)[0]}! You can use your account from <strong>{hourText(open)}</strong> to <strong>{hourText(close)}</strong>.</p></div>
           <form className="grid gap-3 border-t border-base-300 pt-4" onSubmit={submit}>
@@ -42,7 +42,7 @@ function StoreClosed({ profile }) {
               <p className="text-sm text-base-content/70">Only the owner can open this account now. It stays open for 1 hour on this device.</p></div>
             {error && <div role="alert" className="alert alert-error">{error}</div>}
             <PinInput id="unlock-pin" value={pin} onChange={setPin} disabled={busy} />
-            <button className="btn btn-primary h-12" disabled={busy || !pinOk(pin)}>{busy ? <Spin /> : <KeyRound className="size-4" aria-hidden="true" />}Open account</button>
+            <button className="btn btn-primary h-12" disabled={busy || !pinOk(pin)}>{busy ? <Spin /> : <PasswordIcon className="size-4" aria-hidden="true" />}Open account</button>
           </form>
           <button type="button" className="btn btn-ghost" onClick={() => logout()}>Sign out</button>
         </div>
@@ -64,8 +64,8 @@ export function StoreHoursBar() {
   return (
     <div className="offline-bars" role="status"><p className="offline-bar is-offline">
       {status === 'closing'
-        ? <><Clock className="size-5" aria-hidden="true" /><span><strong>The store is closed.</strong> Finish your last sale before {hourText(profile.cashier_hours.close, LATE_MINUTES)}.</span></>
-        : <><KeyRound className="size-5" aria-hidden="true" /><span><strong>Opened by the owner</strong> until {formatTime(unlockedUntil())}.</span><button type="button" onClick={() => setUnlock(null)}>Lock now</button></>}
+        ? <><ClockAppIcon className="size-5" aria-hidden="true" /><span><strong>The store is closed.</strong> Finish your last sale before {hourText(profile.cashier_hours.close, LATE_MINUTES)}.</span></>
+        : <><PasswordIcon className="size-5" aria-hidden="true" /><span><strong>Opened by the owner</strong> until {formatTime(unlockedUntil())}.</span><button type="button" onClick={() => setUnlock(null)}>Lock now</button></>}
     </p></div>
   );
 }

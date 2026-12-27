@@ -74,6 +74,26 @@ describe('POS order', () => {
     });
   });
 
+  it('keeps the phone order open while a sale is saving, and closes it after', async () => {
+    let refuse;
+    apiMock.mockReturnValue(new Promise((_, reject) => { refuse = () => reject(Object.assign(new Error('Not enough stock'), { status: 422 })); }));
+    const user = userEvent.setup();
+    render(<POS />);
+    const order = screen.getByRole('complementary', { name: 'Current order' });
+    await user.click(screen.getByText('Canned Milk').closest('button'));
+    await user.click(screen.getByRole('button', { name: /View order/ }));
+    expect(order).toHaveClass('is-open');
+    await user.click(screen.getByRole('button', { name: 'Exact' }));
+    await user.click(screen.getByRole('button', { name: 'Complete sale' }));
+    await user.keyboard('{Escape}');
+    await user.click(document.querySelector('.pos-order-backdrop'));
+    expect(order).toHaveClass('is-open');
+    refuse();
+    expect((await screen.findAllByText('Not enough stock')).length).toBeGreaterThan(0);
+    await user.keyboard('{Escape}');
+    expect(order).not.toHaveClass('is-open');
+  });
+
   it('keeps an unfinished order when the person leaves the page, with today’s price', async () => {
     const user = userEvent.setup();
     const first = render(<POS />);

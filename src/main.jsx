@@ -1,7 +1,7 @@
 import './demo/mode.js';   // must stay first, see the note inside
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/signika/index.css';
+import '@fontsource-variable/hanken-grotesk/index.css';
 import './styles.css';
 import './app.css';
 import './landing.css';

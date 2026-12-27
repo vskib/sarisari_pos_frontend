@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Banknote } from 'lucide-react';
+import { CashIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { parsePesos, pesos } from '../lib/money.js';
 import { openingDone, openingSkipped, saveOpening, skipOpening, useOpeningNeeded } from '../lib/openingCash.js';
@@ -53,7 +53,7 @@ export function OpeningCashBar({ needed }) {
   if (!needed) return null;
   return (
     <>
-      <div className="offline-bars"><p className="offline-bar is-offline"><Banknote className="size-5 shrink-0" aria-hidden="true" />
+      <div className="offline-bars"><p className="offline-bar is-offline"><CashIcon className="size-5 shrink-0" aria-hidden="true" />
         <span><strong>Today’s opening cash is not recorded.</strong> Without it, the cash count will not match.</span>
         <button type="button" onClick={() => setOpen(true)}>Enter opening cash</button></p></div>
       {open && <Modal title="Opening cash (panukli)" onClose={() => setOpen(false)}>
@@ -86,7 +86,7 @@ export default function OpeningCash({ children }) {
   return (
     <section className="card mx-auto mt-4 max-w-lg border border-base-300 bg-base-100 sm:mt-12" aria-labelledby="opening-title">
       <div className="card-body items-start gap-4">
-        <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><Banknote className="size-6" aria-hidden="true" /></span>
+        <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><CashIcon className="size-6" aria-hidden="true" /></span>
         <div><h1 id="opening-title" className="page-title">How much change is in the drawer?</h1>
           <p className="mt-2">Count the opening cash (panukli) before the first sale. It is asked once a day for the whole store.</p></div>
         <OpeningForm saveLabel="Save and start selling" skipLabel="Skip for now" onSkip={() => { skipOpening(profile.id); setOpen(true); }} onSaved={saved} />

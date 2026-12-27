@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronLeft, CloudUpload, HandCoins, History, MessageSquareText, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { BackIcon, EditIcon, HistoryIcon, MessageIcon, PlusAppIcon, RemoveIcon, SearchIcon, UploadIcon, UtangIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { isAmbiguous } from '../lib/checkout.js';
 import { useFetch } from '../lib/hooks.js';
@@ -59,6 +59,8 @@ function CustomerModal({ customer, isOwner, onClose, onSaved }) {
     </Modal>
   );
 }
+
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase();
 
 export default function Utang() {
   const auth = useAuth();
@@ -188,13 +190,13 @@ export default function Utang() {
           {people.length > 0 && <p className="mt-1">{totalOwed > 0
             ? <><strong className="text-xl text-error tabular-nums">{pesos(totalOwed)}</strong> owed by {owing} {owing === 1 ? 'customer' : 'customers'}</>
             : 'Nobody owes the store right now.'}</p>}</div>
-        <button className="btn btn-primary" onClick={() => setShowNew(true)}><Plus className="size-4" aria-hidden="true" />Add customer</button>
+        <button className="btn btn-primary" onClick={() => setShowNew(true)}><PlusAppIcon className="size-4" aria-hidden="true" />Add customer</button>
       </div>
       <ErrorAlert error={customers.error} onRetry={customers.reload} />
       {customers.loading && !customers.data && <UtangSkeleton />}
       {customers.data && customers.data.data.length === 0 && (
         <div className="card border border-base-300 bg-base-100 p-6 text-center">
-          <HandCoins className="mx-auto mb-2 size-8 text-primary" aria-hidden="true" />
+          <UtangIcon className="mx-auto mb-2 size-8 text-primary" aria-hidden="true" />
           <strong>No customers on the Utang list yet</strong>
           <p className="mt-1 text-sm text-base-content/60">Add a customer before making a sale on Utang.</p>
           <button className="btn btn-primary mx-auto mt-2" onClick={() => setShowNew(true)}>Add your first customer</button>
@@ -204,7 +206,7 @@ export default function Utang() {
         <div className={`utang-layout${detailOpen ? ' is-detail' : ''}`}>
           <aside className="utang-list" aria-label="Customers">
             <div className="card border border-base-300 bg-base-100">
-              <label className="search-field m-3"><Search className="size-4" aria-hidden="true" />
+              <label className="search-field m-3"><SearchIcon className="size-4" aria-hidden="true" />
                 <input type="search" placeholder="Search customers" aria-label="Search customers" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
               <select className="select select-bordered mx-3 mb-3 w-auto" aria-label="Sort customers" value={sort} onChange={(e) => setSort(e.target.value)}>
                 {Object.entries(UTANG_SORTS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select>
@@ -213,17 +215,20 @@ export default function Utang() {
                 {matches.map((customer) => (
                   <button key={customer.id} type="button" className={`utang-person${selected?.id === customer.id ? ' is-selected' : ''}`} aria-pressed={selected?.id === customer.id}
                     onClick={() => { setSelectedId(customer.id); setDetailOpen(true); setShowPaid(false); setCancelError(null); }}>
-                    <span className="flex items-center justify-between gap-2"><strong className="truncate">{customer.name}</strong>
-                      <span className={`font-semibold tabular-nums${customer.outstanding_centavos > 0 ? ' text-error' : ''}`}>{customer.outstanding_centavos > 0 ? pesos(customer.outstanding_centavos) : 'Paid'}</span></span>
-                    {customer.nickname_address && <span className="block truncate text-sm text-base-content/70">{customer.nickname_address}</span>}
-                    {unpaidDays(customer) != null && <span className="block text-sm text-base-content/70">{unpaidText(unpaidDays(customer))}</span>}
+                    <span className="person-mark" aria-hidden="true">{initials(customer.name)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2"><strong className="truncate">{customer.name}</strong>
+                        <span className={`font-semibold tabular-nums${customer.outstanding_centavos > 0 ? ' text-error' : ''}`}>{customer.outstanding_centavos > 0 ? pesos(customer.outstanding_centavos) : 'Paid'}</span></span>
+                      {customer.nickname_address && <span className="block truncate text-sm text-base-content/70">{customer.nickname_address}</span>}
+                      {unpaidDays(customer) != null && <span className="block text-sm text-base-content/70">{unpaidText(unpaidDays(customer))}</span>}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
           </aside>
           <section className="utang-detail" aria-label="Customer Utang history">
-            <button type="button" className="btn btn-ghost mb-2 lg:hidden" onClick={() => setDetailOpen(false)}><ChevronLeft className="size-4" aria-hidden="true" />All customers</button>
+            <button type="button" className="btn btn-ghost mb-2 lg:hidden" onClick={() => setDetailOpen(false)}><BackIcon className="size-4" aria-hidden="true" />All customers</button>
             {detail.error && !noHistory && <ErrorAlert error={detail.error} onRetry={detail.reload} />}
             {detail.loading && !history && !noHistory && <UtangDetailSkeleton />}
             {(history || noHistory) && selected && (
@@ -239,23 +244,23 @@ export default function Utang() {
                       <div className="sm:text-right"><div className="text-sm text-base-content/70">Still owes</div>
                         <strong className={`text-3xl tabular-nums${owed > 0 ? ' text-error' : ''}`}>{pesos(owed)}</strong></div>
                       {owed > 0 && (
-                        <button className="btn btn-primary" onClick={() => openPayment(null, owed)}><HandCoins className="size-4" aria-hidden="true" />Record payment</button>
+                        <button className="btn btn-primary" onClick={() => openPayment(null, owed)}><UtangIcon className="size-4" aria-hidden="true" />Record payment</button>
                       )}
                       {owed > 0 && (
-                        <button className="btn btn-outline btn-primary" onClick={() => setReminding(true)}><MessageSquareText className="size-4" aria-hidden="true" />Send reminder</button>
+                        <button className="btn btn-outline btn-primary" onClick={() => setReminding(true)}><MessageIcon className="size-4" aria-hidden="true" />Send reminder</button>
                       )}
-                      {auth?.isOwner && <button className="btn btn-outline" onClick={() => setEditing(true)} aria-label={`Edit ${selected.name}`}><Pencil className="size-4" aria-hidden="true" />Edit</button>}
-                      {auth?.isOwner && <button className="btn btn-outline" onClick={() => setAddingOld(true)}><History className="size-4" aria-hidden="true" />Add old balance</button>}
+                      {auth?.isOwner && <button className="btn btn-outline" onClick={() => setEditing(true)} aria-label={`Edit ${selected.name}`}><EditIcon className="size-4" aria-hidden="true" />Edit</button>}
+                      {auth?.isOwner && <button className="btn btn-outline" onClick={() => setAddingOld(true)}><HistoryIcon className="size-4" aria-hidden="true" />Add old balance</button>}
                       {owed === 0 && (
                         <button className="btn btn-outline btn-error" onClick={() => { setRemoveError(null); setShowRemove(true); }}
                           aria-label={`Remove ${selected.name} from Utang list`}>
-                          <Trash2 className="size-4" aria-hidden="true" />Remove
+                          <RemoveIcon className="size-4" aria-hidden="true" />Remove
                         </button>
                       )}
                     </div>
                   </div>
                 </div>
-                {waitingPayments.map((payment) => <p key={payment.key} className="offline-bar mb-3" role="status"><CloudUpload className="size-5" aria-hidden="true" />
+                {waitingPayments.map((payment) => <p key={payment.key} className="offline-bar mb-3" role="status"><UploadIcon className="size-5" aria-hidden="true" />
                   <span>Payment of <strong className="tabular-nums">{pesos(payment.amount_centavos)}</strong> is saved on this device. It will upload by itself when the internet is back.</span></p>)}
                 {cancelError && <div role="alert" className="alert alert-error mb-3">{cancelError}</div>}
                 {noHistory ? <p className="card border border-base-300 bg-base-100 p-4">You need internet to see the list of unpaid sales. You can still record a payment.</p> : <div className="card border border-base-300 bg-base-100">

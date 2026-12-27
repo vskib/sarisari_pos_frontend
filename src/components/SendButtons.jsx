@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, MessageSquareText, Share2 } from 'lucide-react';
+import { CopyAppIcon, MessageIcon, ShareIcon } from './icons.jsx';
 
 /** Hands a ready message to the person's own apps (Messenger, Viber, texts). Nothing is sent by TindaFlow itself. */
 export default function SendButtons({ text, hint = '' }) {
@@ -13,9 +13,9 @@ export default function SendButtons({ text, hint = '' }) {
     <div>
       <p className="mb-3 text-sm text-base-content/70" role="status">{note.about === text && note.text ? note.text : hint}</p>
       <div className="flex flex-wrap gap-2">
-        {navigator.share && <button type="button" className="btn btn-primary" onClick={share}><Share2 className="size-4" aria-hidden="true" />Share</button>}
-        <button type="button" className={`btn ${navigator.share ? 'btn-outline' : 'btn-primary'}`} onClick={copy}><Copy className="size-4" aria-hidden="true" />Copy</button>
-        <a className="btn btn-outline" href={`sms:?&body=${encodeURIComponent(text)}`}><MessageSquareText className="size-4" aria-hidden="true" />Text</a>
+        {navigator.share && <button type="button" className="btn btn-primary" onClick={share}><ShareIcon className="size-4" aria-hidden="true" />Share</button>}
+        <button type="button" className={`btn ${navigator.share ? 'btn-outline' : 'btn-primary'}`} onClick={copy}><CopyAppIcon className="size-4" aria-hidden="true" />Copy</button>
+        <a className="btn btn-outline" href={`sms:?&body=${encodeURIComponent(text)}`}><MessageIcon className="size-4" aria-hidden="true" />Text</a>
       </div>
     </div>
   );

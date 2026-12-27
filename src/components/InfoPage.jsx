@@ -32,8 +32,8 @@ export default function InfoPage({ text }) {
     <div className="lp">
       <header className="lp-nav">
         <div className="lp-wrap">
-          <Link to="/" className="lp-brand" aria-label="TindaFlow home"><img src="/logo.svg" alt="" /></Link>
-          <Link className="lp-btn lp-btn-leaf ml-auto" to={from}>{word.back}</Link>
+          <Link to="/" className="lp-brand" aria-label="TindaFlow home"><img src="/logo-white.svg" alt="" /></Link>
+          <Link className="lp-btn lp-btn-karton ml-auto" to={from}>{word.back}</Link>
         </div>
       </header>
       <main className="lp-wrap lp-privacy" lang={language}>

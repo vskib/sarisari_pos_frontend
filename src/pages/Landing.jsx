@@ -1,42 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Eye, FileDown } from 'lucide-react';
+import { NextIcon, PdfIcon, TickIcon, ViewIcon } from '../components/icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import { demoLink } from '../demo/mode.js';
 import { categoryColor } from '../lib/categoryColor.js';
 import { contactLinks, INQUIRY } from '../lib/contact.js';
-import { sway } from '../lib/sway.js';
+import ProductFace from '../components/ProductFace.jsx';
+import { flyTo, press } from '../lib/motion.js';
 import { generateUserGuidePdf } from '../utils/generateUserGuidePdf.js';
 
 const products = [
   { id: 'alaska', name: 'Alaska Evap', price: 40, category: 'Dairy' },
   { id: 'tuna', name: 'Century Tuna', price: 46, category: 'Canned Goods' },
   { id: 'birch-tree', name: 'Birch Tree', price: 13, category: 'Beverages' },
+  { id: 'piattos', name: 'Piattos', price: 20, category: 'Snacks' },
+  { id: 'canton', name: 'Pancit Canton', price: 17, category: 'Rice & Noodles' },
+  { id: 'surf', name: 'Surf Powder', price: 9, category: 'Household' },
 ];
 const quickCash = [50, 100, 500];
-
-const features = [
-  {
-    title: 'Mabilis na benta',
-    text: 'Tap a product or scan its barcode. The total and the exact sukli are on screen before you finish the sale.',
-    image: 'app-sell',
-    alt: 'The selling screen: products with price tags on the left, the current order, total and sukli on the right.',
-  },
-  {
-    title: 'Malinaw na listahan ng utang',
-    text: 'See how much each suki owes and what they bought. Record a hulog, partial or full, and the balance updates.',
-    image: 'app-utang',
-    phoneOnly: true,
-    alt: 'The utang screen on a phone: a customer’s balance, unpaid sales and a button to record a payment.',
-  },
-  {
-    title: 'Alam mo ang tubo at ang paubos na',
-    text: 'Open the dashboard to see today’s sales, estimated profit, and the products you need to restock. Profit is estimated from the product costs you record.',
-    image: 'app-dashboard',
-    alt: 'The dashboard: sales today, estimated profit, payment totals and products that need restocking.',
-  },
-];
 
 const more = [
   ['Tingi at bundle', 'Sell a product by the piece or as a pack with its own price.'],
@@ -75,6 +57,7 @@ function DemoCheckout({ onTryDemo }) {
   const [cart, setCart] = useState({});
   const [cashReceived, setCashReceived] = useState('');
   const [saleComplete, setSaleComplete] = useState(false);
+  const orderRef = useRef(null);
 
   useEffect(() => {
     if (!saleComplete) return undefined;
@@ -90,7 +73,8 @@ function DemoCheckout({ onTryDemo }) {
   const add = (product, tile) => {
     setSaleComplete(false);
     setCart((current) => ({ ...current, [product.id]: (current[product.id] ?? 0) + 1 }));
-    sway(tile);
+    press(tile);
+    if (window.matchMedia?.('(min-width: 901px)').matches) flyTo(tile, orderRef.current);
   };
   const complete = () => {
     setCart({});
@@ -100,29 +84,29 @@ function DemoCheckout({ onTryDemo }) {
 
   return (
     <div className="lp-demo" role="group" aria-label="Try a sample checkout">
-      <div className="lp-hang">
-        {products.map((product) => (
-          <div className="pos-tile" key={product.id} style={{ '--pack': categoryColor(product.category) }}>
-            <button type="button" className="pos-product-card" aria-label={`Add ${product.name}, ${formatPeso(product.price)}`} onClick={(event) => add(product, event.currentTarget.parentElement)}>
-              <span className="pos-product-details">
-                <span className="pos-product-name">{product.name}</span>
-                <span className="pos-product-footer"><span className="price-tag">{formatPeso(product.price)}</span></span>
-              </span>
-              <span className="pos-product-band">{product.category}</span>
-            </button>
-            {cart[product.id] > 0 && <span className="pos-tile-count" aria-hidden="true">{cart[product.id]}</span>}
-          </div>
-        ))}
+      <div className="lp-shelf">
+        <h2>Mabilis na benta</h2>
+        <p>Tap a product or scan its barcode. The total and the exact sukli are on screen before you finish the sale.</p>
+        <div className="lp-tiles">
+          {products.map((product) => (
+            <div className="pos-tile" key={product.id} style={{ '--pack': categoryColor(product.category) }}>
+              <button type="button" className="pos-product-card" aria-label={`Add ${product.name}, ${formatPeso(product.price)}`} onClick={(event) => add(product, event.currentTarget.parentElement)}>
+                <ProductFace name={product.name} category={product.category}><span className="price-tag">{formatPeso(product.price)}</span></ProductFace>
+              </button>
+              {cart[product.id] > 0 && <span className="pos-tile-count" key={cart[product.id]} aria-hidden="true">{cart[product.id]}</span>}
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="lp-order">
+      <div className="lp-order" ref={orderRef}>
         <div className="lp-order-lines">
           {lines.map((product) => (
             <div key={product.id}><span>{cart[product.id]} × {product.name}</span><span>{formatPeso(product.price * cart[product.id])}</span></div>
           ))}
           {!lines.length && (saleComplete
-            ? <p className="lp-order-done" role="status"><Check className="size-5" aria-hidden="true" />Tapos na ang benta. Salamat!</p>
-            : <p>Subukan: tap a product above to start a sale.</p>)}
+            ? <p className="lp-order-done" role="status"><TickIcon className="size-5" aria-hidden="true" />Tapos na ang benta. Salamat!</p>
+            : <p>Subukan: tap a product to start a sale.</p>)}
         </div>
         <div className="lp-order-total"><span>Total</span><strong>{formatPeso(total)}</strong></div>
         <label htmlFor="lp-cash">Cash received</label>
@@ -143,20 +127,61 @@ function DemoChooser({ onClose }) {
     <Modal title="Try the demo" onClose={onClose}>
       <p className="mb-4">Look around a made-up store. You do not need an account, and nothing you tap is saved.</p>
       <div className="grid gap-3">
-        <a className="demo-choice" href={demoLink('owner')}><span><strong>View as owner</strong>See sales, profit, stock, Utang and reports.</span><ChevronRight className="size-5 shrink-0" aria-hidden="true" /></a>
-        <a className="demo-choice" href={demoLink('cashier')}><span><strong>View as cashier</strong>See what a tindera uses to sell and record Utang.</span><ChevronRight className="size-5 shrink-0" aria-hidden="true" /></a>
+        <a className="demo-choice" href={demoLink('owner')}><span><strong>View as owner</strong>See sales, profit, stock, Utang and reports.</span><NextIcon className="size-5 shrink-0" aria-hidden="true" /></a>
+        <a className="demo-choice" href={demoLink('cashier')}><span><strong>View as cashier</strong>See what a tindera uses to sell and record Utang.</span><NextIcon className="size-5 shrink-0" aria-hidden="true" /></a>
       </div>
     </Modal>
   );
 }
 
-function Screenshot({ image, alt, phoneOnly }) {
-  if (phoneOnly) return <img className="lp-shot lp-shot-phone" src={`/${image}.webp`} alt={alt} width="585" height="1140" loading="lazy" />;
+const UTANG_LINES = [['Bigas, 2 kilo', 100], ['Century Tuna', 46], ['Surf Powder', 9]];
+const UTANG_TOTAL = 155;
+/** A sample customer. The button records a hulog, then the rest, then starts again. */
+function UtangFeature() {
+  const [paid, setPaid] = useState([]);
+  const balance = UTANG_TOTAL - paid.reduce((sum, amount) => sum + amount, 0);
+  const next = Math.min(balance, 100);
   return (
-    <picture>
-      <source media="(max-width: 700px)" srcSet={`/${image}-phone.webp`} width="585" height="1140" />
-      <img className="lp-shot" src={`/${image}.webp`} alt={alt} width="1280" height="800" loading="lazy" />
-    </picture>
+    <div className="lp-wrap lp-feature">
+      <div>
+        <h2>Malinaw na listahan ng utang</h2>
+        <p>See how much each suki owes and what they bought. Record a hulog, partial or full, and the balance updates.</p>
+        <button type="button" className="lp-btn lp-btn-leaf" onClick={() => setPaid(balance ? [...paid, next] : [])}>{balance ? `Record a ${formatPeso(next)} hulog` : 'Start again'}</button>
+      </div>
+      <div className="lp-card">
+        <div className="lp-card-head"><span className="person-mark" aria-hidden="true">AN</span><strong>Aling Nena</strong><span className={`lp-pill${balance ? '' : ' is-paid'}`}>{balance ? 'May utang' : 'Bayad na'}</span></div>
+        <ul>
+          {UTANG_LINES.map(([name, price]) => <li key={name}><span>{name}</span><span>{formatPeso(price)}</span></li>)}
+          {paid.map((amount, index) => <li key={index} className="is-paid"><span>Hulog, cash</span><span>−{formatPeso(amount)}</span></li>)}
+        </ul>
+        <p className="lp-balance" aria-live="polite"><span>Balance</span><strong>{formatPeso(balance)}</strong></p>
+      </div>
+    </div>
+  );
+}
+
+const WEEK = [['Mon', 1840], ['Tue', 2120], ['Wed', 1690], ['Thu', 2460], ['Fri', 2980], ['Sat', 3650], ['Sun', 3240]];
+function SalesFeature() {
+  const top = (sales) => 100 - (sales / 4000) * 100;
+  const line = WEEK.map(([, sales], index) => `${index ? 'L' : 'M'} ${((index + .5) / WEEK.length) * 100} ${top(sales)}`).join(' ');
+  return (
+    <div className="lp-wrap lp-feature is-wide">
+      <div className="lp-card">
+        <div className="lp-card-head"><strong>Sales this week</strong><span className="lp-sample">Sample store</span></div>
+        <div className="trend" role="img" aria-label="Sample sales for one week, from ₱1,840 on Monday to a high of ₱3,650 on Saturday.">
+          <div className="trend-axis"><span>₱4K</span><span>₱2K</span><span>₱0</span></div>
+          <div className="trend-plot">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path className="trend-area" d={`${line} L ${100 - 50 / 7} 100 L ${50 / 7} 100 Z`} /><path d={line} vectorEffect="non-scaling-stroke" /></svg>
+            {WEEK.map(([day, sales], index) => <span key={day} className={`trend-hit${index > 3 ? ' is-late' : ''}`}><i style={{ top: `${top(sales)}%` }} /><span className="trend-tip">{day}<strong>₱{sales.toLocaleString('en-PH')}</strong></span></span>)}
+          </div>
+          <div className="trend-days">{['Mon', 'Thu', 'Sun'].map((day) => <span key={day}>{day}</span>)}</div>
+        </div>
+      </div>
+      <div>
+        <h2>Alam mo ang tubo at ang paubos na</h2>
+        <p>Open the dashboard to see today’s sales, estimated profit, and the products you need to restock. Profit is estimated from the product costs you record.</p>
+      </div>
+    </div>
   );
 }
 
@@ -199,13 +224,13 @@ export default function Landing() {
     <div className="lp" id="home">
       <header className="lp-nav">
         <div className="lp-wrap">
-          <SectionLink to="home" className="lp-brand" aria-label="TindaFlow home"><img src="/logo.svg" alt="" /></SectionLink>
+          <SectionLink to="home" className="lp-brand" aria-label="TindaFlow home"><img src="/logo-white.svg" alt="" /></SectionLink>
           <nav aria-label="Main navigation">
             <SectionLink to="features">Features</SectionLink>
             <SectionLink to="how-it-works">How it works</SectionLink>
             <button type="button" onClick={downloadUserGuide} disabled={isGeneratingGuide}>{isGeneratingGuide ? 'Preparing…' : 'Gabay sa Tindahan (PDF)'}</button>
           </nav>
-          <Link className="lp-btn lp-btn-leaf" to="/login">Mag-sign in</Link>
+          <Link className="lp-btn lp-btn-karton" to="/login">Mag-sign in</Link>
         </div>
       </header>
 
@@ -214,10 +239,12 @@ export default function Landing() {
           <div className="lp-wrap">
             <div className="lp-hero-copy">
               <h1><span>Palaguin ang benta.</span> <span>Pasimplehin ang tindahan.</span></h1>
-              <p>TindaFlow is a POS and inventory app for sari-sari stores. Ring up sales, keep your utang list, count stock and see your daily tubo, on a phone or a laptop.</p>
-              <div className="lp-actions">
-                <Link className="lp-btn lp-btn-karton" to="/login">Buksan ang Benta (POS)</Link>
-                <button className="lp-btn lp-btn-clear" type="button" onClick={() => setChoosingDemo(true)}><Eye className="size-5" aria-hidden="true" />Try the demo</button>
+              <div>
+                <p>TindaFlow is a POS and inventory app for sari-sari stores. Ring up sales, keep your utang list, count stock and see your daily tubo, on a phone or a laptop.</p>
+                <div className="lp-actions">
+                  <Link className="lp-btn lp-btn-karton" to="/login">Buksan ang Benta (POS)</Link>
+                  <button className="lp-btn lp-btn-clear" type="button" onClick={() => setChoosingDemo(true)}><ViewIcon className="size-5" aria-hidden="true" />Try the demo</button>
+                </div>
               </div>
             </div>
             <DemoCheckout onTryDemo={() => setChoosingDemo(true)} />
@@ -225,14 +252,10 @@ export default function Landing() {
         </section>
 
         <section className="lp-section" id="features">
+          <UtangFeature />
+          <SalesFeature />
           <div className="lp-wrap">
             <h2>Para sa araw-araw na takbo ng tindahan</h2>
-            {features.map((feature) => (
-              <article className={`lp-feature ${feature.phoneOnly ? 'is-phone' : ''}`} key={feature.title}>
-                <div><h3>{feature.title}</h3><p>{feature.text}</p></div>
-                <Screenshot {...feature} />
-              </article>
-            ))}
             <dl className="lp-more">
               {more.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
             </dl>
@@ -256,8 +279,8 @@ export default function Landing() {
             <div>
               <h2>May gabay para sa may-ari at tindera</h2>
               <p>A short PDF manual you can print or keep on your phone.</p>
-              <ul>{guideTopics.map((topic) => <li key={topic}><Check className="size-5" aria-hidden="true" />{topic}</li>)}</ul>
-              <button className="lp-btn lp-btn-leaf" type="button" onClick={downloadUserGuide} disabled={isGeneratingGuide}><FileDown className="size-5" aria-hidden="true" />{guideLabel}</button>
+              <ul>{guideTopics.map((topic) => <li key={topic}><TickIcon className="size-5" aria-hidden="true" />{topic}</li>)}</ul>
+              <button className="lp-btn lp-btn-leaf" type="button" onClick={downloadUserGuide} disabled={isGeneratingGuide}><PdfIcon className="size-5" aria-hidden="true" />{guideLabel}</button>
             </div>
           </div>
         </section>

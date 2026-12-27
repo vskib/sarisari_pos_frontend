@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CreditCard, Minus, PencilLine, Plus, Printer, ScanBarcode, Search, Star, X } from 'lucide-react';
+import { BarcodeScanIcon, CardIcon, CloseIcon, DoneIcon, EditIcon, FavoriteIcon, LessIcon, PlusAppIcon, PrintIcon, SearchIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { isAmbiguous } from '../lib/checkout.js';
@@ -7,7 +7,9 @@ import { useDebounced, useFetch } from '../lib/hooks.js';
 import { MAX_QTY, addCustomItem, addProduct, refreshCart, setQty, removeLine, restoreLine, cartTotal, cartCount, toCheckoutItems } from '../lib/cart.js';
 import { pesos, parsePesos, centavosToInput } from '../lib/money.js';
 import { categoryColor } from '../lib/categoryColor.js';
-import { sway } from '../lib/sway.js';
+import { flyTo, press } from '../lib/motion.js';
+import { useCloseRequest } from '../lib/closeRequest.js';
+import ProductFace from '../components/ProductFace.jsx';
 import { productImageUrl } from '../lib/productImages.js';
 import { findByBarcode, loadCustomers, loadProducts, searchProducts } from '../lib/offlineCatalog.js';
 import { clearDraft, readDraft, saveDraft } from '../lib/orderDraft.js';
@@ -88,7 +90,6 @@ export default function POS() {
   const [undo, setUndo] = useState(null);   // { key, text, restore, expired } for the last removal
   const [qtyDraft, setQtyDraft] = useState(null);   // { id, text } while a quantity box is blank or 0
   const lastQty = useRef(null);   // { id, qty } from just before that box was emptied
-  const [orderVisible, setOrderVisible] = useState(false);
   const orderRef = useRef(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState('');
@@ -102,6 +103,8 @@ export default function POS() {
   const [newCustomerBusy, setNewCustomerBusy] = useState(false);
   // idle -> submitting -> done | idle (refused) | unknown (outcome not confirmed)
   const [phase, setPhase] = useState(restoredAttempt ? 'unknown' : 'idle');
+  // Phones only: the order slides up over the products. A sale with no answer yet is checked or retried from there.
+  const [orderOpen, setOrderOpen] = useState(Boolean(restoredAttempt));
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState(restoredAttempt
     ? { kind: 'warning', text: 'Your last sale was not finished. Press “Check sale status” to see if it was saved.' }
@@ -273,18 +276,17 @@ export default function POS() {
     if (scannerStatusTimer.current) window.clearTimeout(scannerStatusTimer.current);
   }, []);
 
-  // On phones the order sits below the catalog, so a bottom bar stands in for it until it scrolls into view.
-  useEffect(() => {
-    if (!orderRef.current || typeof IntersectionObserver === 'undefined') return undefined;
-    // A slow phone can report several changes at once; the last one is current.
-    const observer = new IntersectionObserver((entries) => setOrderVisible(entries.at(-1).isIntersecting), { rootMargin: '0px 0px -140px 0px' });
-    observer.observe(orderRef.current);
-    return () => observer.disconnect();
-  }, []);
-  const viewOrder = () => {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    orderRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    orderRef.current?.focus({ preventScroll: true });
+  // Finishing a sale opens its own dialog, which takes the place of the order.
+  const sheetOpen = orderOpen && phase !== 'done';
+  const closeOrder = () => { if (phase !== 'submitting') setOrderOpen(false); };   // a failed save must be seen
+  useCloseRequest(closeOrder, sheetOpen);
+  const canUndo = Boolean(undo && !undo.expired);   // Undo is inside the order, so an emptied order can still be opened
+  const viewOrder = () => setOrderOpen(true);
+  useEffect(() => { if (sheetOpen) orderRef.current?.focus({ preventScroll: true }); }, [sheetOpen]);
+  const tapProduct = (p, tile) => {
+    add(p);
+    press(tile);
+    if (window.matchMedia?.('(min-width: 1024px)').matches) flyTo(tile, orderRef.current);
   };
 
   const onSearchKey = async (e) => {
@@ -414,7 +416,7 @@ export default function POS() {
   };
   const nextCustomer = () => {
     clearAttempt();
-    resetOrder(); setReceipt(null); setPhase('idle');
+    resetOrder(); setReceipt(null); setPhase('idle'); setOrderOpen(false);
     customers.reload();   // Utang balances may have changed
     searchRef.current?.focus();
   };
@@ -437,9 +439,9 @@ export default function POS() {
     <h1 className="sr-only">Sell</h1>
     <div className="pos-workspace grid grid-cols-12">
       <section className="pos-product-panel col-span-12 lg:col-span-8" aria-label="Product catalog">
-        <div className="mb-3 flex flex-col gap-2 md:flex-row">
+        <div className="mb-3 flex flex-col gap-2 md:flex-row lg:flex-col min-[1440px]:flex-row">
           <div className="pos-search-wrap min-w-0 flex-1">
-            <Search className="pos-search-icon" aria-hidden="true" />
+            <SearchIcon className="pos-search-icon" aria-hidden="true" />
             <input ref={searchRef} className="input input-bordered h-12 w-full" placeholder="Search name or barcode"
               aria-label="Search products by name or barcode" autoFocus value={search} disabled={locked}
               onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKey} />
@@ -447,10 +449,10 @@ export default function POS() {
           </div>
           <div className="grid shrink-0 grid-cols-2 gap-2">
             <button className="btn btn-outline h-12" type="button" disabled={locked} onClick={() => setScannerOpen(true)}>
-              <ScanBarcode className="size-5" aria-hidden="true" />Scan barcode
+              <BarcodeScanIcon className="size-5" aria-hidden="true" />Scan barcode
             </button>
             <button className="btn btn-outline h-12" type="button" disabled={locked} onClick={() => { setCustomOpen(true); setMessage(null); }}>
-              <PencilLine className="size-5" aria-hidden="true" />Custom item
+              <EditIcon className="size-5" aria-hidden="true" />Custom item
             </button>
           </div>
         </div>
@@ -477,27 +479,20 @@ export default function POS() {
             const favorite = favorites.includes(p.id);
             return (
               <div className={`pos-tile${inOrder ? ' is-in-order' : ''}`} style={{ '--pack': categoryColor(p.category) }} key={p.id}>
-                <button type="button" className="pos-product-card" disabled={locked || outOfStock} onClick={(e) => { add(p); sway(e.currentTarget.parentElement); }}>
-                  <span className="pos-product-details">
-                    {p.image_path && <span className="pos-product-media">
-                      <img className="pos-product-image" src={productImageUrl(p.image_path)} alt="" loading="lazy" />
-                    </span>}
-                    <span className="pos-product-name" title={p.name}>{p.name}</span>
-                    <span className="pos-product-footer">
+                <button type="button" className="pos-product-card" disabled={locked || outOfStock} onClick={(e) => tapProduct(p, e.currentTarget.parentElement)}>
+                  <ProductFace name={p.name} category={p.category} photo={p.image_path && productImageUrl(p.image_path)}>
                       <span><span className="price-tag">{pesos(p.price_centavos)}</span>{p.sale_mode === 'bundle' && <span className="pos-product-bundle">{` / bundle of ${p.pack_size}`}</span>}</span>
                       <span className={`pos-product-stock ${outOfStock || isExpired(p) ? 'is-out' : lowStock ? 'is-low' : ''}`}>
                         {outOfStock ? 'Out of stock' : isExpired(p) ? 'Check expiry' : p.sale_mode === 'bundle' ? `${available} bundles in stock` : lowStock ? `${available} left` : `${available} in stock`}
                       </span>
                       {sellsFirst(p) && <span className="pos-product-expiry">{daysLeftText(daysLeft(p))}</span>}
-                    </span>
-                  </span>
-                  <span className="pos-product-band">{p.category || 'No category'}</span>
-                  {inOrder > 0 && <span className="pos-tile-count">{inOrder}<span className="sr-only"> in this order</span></span>}
+                  </ProductFace>
+                  {inOrder > 0 && <span className="pos-tile-count" key={inOrder}>{inOrder}<span className="sr-only"> in this order</span></span>}
                 </button>
                 <button type="button" className="pos-favorite"
                   aria-label={favorite ? `Remove ${p.name} from favorites` : `Add ${p.name} to favorites`}
                   aria-pressed={favorite} disabled={locked} onClick={() => toggleFavorite(p.id)}>
-                  <Star className="size-4" fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+                  <FavoriteIcon className="size-4" weight={favorite ? 'fill' : 'bold'} aria-hidden="true" />
                 </button>
               </div>
             );
@@ -511,15 +506,16 @@ export default function POS() {
         )}
       </section>
 
-      <aside ref={orderRef} tabIndex={-1} className="pos-order col-span-12 lg:col-span-4" aria-label="Current order">
+      <aside ref={orderRef} tabIndex={-1} className={`pos-order col-span-12 lg:col-span-4${sheetOpen ? ' is-open' : ''}`} aria-label="Current order">
         <div className="pos-cart-panel card border border-base-300 bg-base-100 shadow-sm">
           <div className="pos-cart-header flex items-center justify-between border-b border-base-300 px-4 py-2">
-            <strong className="text-base">Current order</strong>
+            <strong className="whitespace-nowrap text-lg">Current order</strong>
             <div className="flex items-center gap-2">
               {phase === 'idle' && cart.length > 0 && (
-                <button type="button" className="tap-area btn btn-ghost btn-sm text-base-content/70" onClick={clearWithUndo}>Clear all items</button>
+                <button type="button" className="tap-area btn btn-ghost btn-sm text-base-content/70" onClick={clearWithUndo} aria-label="Clear all items">Clear all</button>
               )}
-              <span className="badge badge-neutral">{cartCount(cart)} {cartCount(cart) === 1 ? 'item' : 'items'}</span>
+              <span className="badge badge-neutral whitespace-nowrap max-lg:hidden">{cartCount(cart)} {cartCount(cart) === 1 ? 'item' : 'items'}</span>
+              <button type="button" className="btn btn-ghost btn-sm text-primary lg:hidden" onClick={closeOrder} disabled={phase === 'submitting'}>Close</button>
             </div>
           </div>
           <div className="pos-cart-items">
@@ -535,14 +531,14 @@ export default function POS() {
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="join">
-                        <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Decrease ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty - 1)}><Minus className="size-4" aria-hidden="true" /></button>
+                        <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Decrease ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty - 1)}><LessIcon className="size-4" aria-hidden="true" /></button>
                         <input className="pos-quantity-input input input-bordered join-item text-center" inputMode="numeric" aria-label={`Quantity of ${l.name}`} value={qtyDraft?.id === l.product_id ? qtyDraft.text : l.qty} disabled={locked}
                           onChange={(e) => typeQty(l, e.target.value, e.nativeEvent.undoesScan)} onBlur={() => setQtyDraft(null)} />
-                        <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Increase ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty + 1)}><Plus className="size-4" aria-hidden="true" /></button>
+                        <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Increase ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty + 1)}><PlusAppIcon className="size-4" aria-hidden="true" /></button>
                       </div>
                       <strong className="money ms-auto text-sm">{pesos(l.price_centavos * l.qty)}</strong>
                       <button type="button" className="tap-area btn btn-sm btn-ghost px-2 text-error" aria-label={`Remove ${l.name}`} disabled={locked}
-                        onClick={() => removeWithUndo(l)}><X className="size-4" aria-hidden="true" /></button>
+                        onClick={() => removeWithUndo(l)}><CloseIcon className="size-4" aria-hidden="true" /></button>
                     </div>
                   </li>
                 ))}
@@ -618,17 +614,18 @@ export default function POS() {
             </div>
             {phase !== 'unknown' && (
               <button className="pos-checkout-button btn btn-primary btn-lg w-full" disabled={!canPay} onClick={submit}>
-                {phase === 'submitting' ? <><Spin />Saving…</> : <><CreditCard className="size-5" aria-hidden="true" />Complete sale</>}
+                {phase === 'submitting' ? <><Spin />Saving…</> : <><CardIcon className="size-5" aria-hidden="true" />Complete sale</>}
               </button>
             )}
           </div>
         </div>
       </aside>
 
-      {!orderVisible && (cart.length > 0 || message) && (
+      {sheetOpen && <div className="pos-order-backdrop lg:hidden" aria-hidden="true" onClick={closeOrder} />}
+      {!sheetOpen && (cart.length > 0 || message || canUndo) && (
         <div className="pos-order-bar lg:hidden">
-          {message && <div className={`alert alert-${message.kind === 'danger' ? 'error' : message.kind}`} aria-hidden="true">{message.text}</div>}
-          {cart.length > 0 && (
+          {message && <div className={`alert alert-${message.kind === 'danger' ? 'error' : message.kind}`} role="status">{message.text}</div>}
+          {(cart.length > 0 || canUndo) && (
             <button type="button" className="btn btn-primary w-full justify-between" onClick={viewOrder}>
               <span className="tabular-nums">{cartCount(cart)} {cartCount(cart) === 1 ? 'item' : 'items'} · {pesos(total)}</span>
               <span>View order</span>
@@ -640,15 +637,16 @@ export default function POS() {
       {phase === 'done' && receipt && (
         <Modal title="Sale complete" dismissible={false} onClose={nextCustomer}
           footer={<>
-            <button className="btn btn-outline btn-secondary" onClick={() => window.print()} aria-label="Print receipt"><Printer className="size-4" aria-hidden="true" />Print receipt</button>
+            <button className="btn btn-outline btn-secondary" onClick={() => window.print()} aria-label="Print receipt"><PrintIcon className="size-4" aria-hidden="true" />Print receipt</button>
             <button className="btn btn-primary" onClick={nextCustomer}>Next customer</button>
           </>}>
           {receipt.offline && <p className="note-partial mb-3" role="status">Saved on this device. It will upload by itself when the internet is back.</p>}
-          <div className="text-center mb-3">
-            <div className="text-base-content/60">{receipt.payment_method === 'utang' ? 'Charged to Utang' : receipt.payment_method === 'ewallet' ? 'Paid with GCash / Maya' : 'Change (Sukli)'}</div>
+          <div className="sale-done">
+            <DoneIcon weight="fill" aria-hidden="true" />
+            <div>{receipt.payment_method === 'utang' ? 'Charged to Utang' : receipt.payment_method === 'ewallet' ? 'Paid with GCash / Maya' : 'Change (Sukli)'}</div>
             {receipt.payment_method === 'utang'
-              ? <div className="text-xl font-bold">{receipt.customer_name}</div>
-              : <div className="text-4xl text-success font-bold tabular-nums" data-testid="final-change">{pesos(receipt.change_centavos)}</div>}
+              ? <strong>{receipt.customer_name}</strong>
+              : <strong className="is-change" data-testid="final-change">{pesos(receipt.change_centavos)}</strong>}
           </div>
           <div className="rounded-lg border border-base-300 bg-base-200/50 p-4">
             <Receipt receipt={receipt} />

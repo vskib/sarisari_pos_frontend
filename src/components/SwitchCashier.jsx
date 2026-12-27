@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UsersRound } from 'lucide-react';
+import { PeopleIcon } from './icons.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { useFetch, useOffline } from '../lib/hooks.js';
@@ -65,7 +65,7 @@ export default function SwitchCashier({ className = 'app-switch' }) {
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} disabled={offline} title={offline ? 'Needs internet' : undefined}>
-        <UsersRound className="size-4" aria-hidden="true" /><span>Switch<span className="sr-only"> cashier</span></span>
+        <PeopleIcon className="size-4" aria-hidden="true" /><span>Switch<span className="sr-only"> cashier</span></span>
       </button>
       {open && <SwitchModal cashiers={cashiers} onClose={() => setOpen(false)} />}
     </>

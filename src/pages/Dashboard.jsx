@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, RefreshCw, ShoppingCart } from 'lucide-react';
+import { CalendarIcon, CartIcon, CashIcon, ProductIcon, ProfitIcon, RefreshIcon, UtangIcon } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useFetch } from '../lib/hooks.js';
 import { addDays, formatDateTime, todayYmd } from '../lib/format.js';
@@ -10,7 +10,7 @@ import { buildSalesTrend, buildSalesTrendPeriods } from '../lib/salesTrend.js';
 import { isVoided, VoidedBadge } from '../components/VoidSale.jsx';
 import { OpeningCashReminder } from '../components/OpeningCash.jsx';
 import { Empty, ErrorAlert } from '../components/Ui.jsx';
-import { BarListSkeleton, DayBarsSkeleton, RecentSalesSkeleton, RestockSkeleton, TodaySkeleton, TrendSkeleton } from '../components/Skeletons.jsx';
+import { BarListSkeleton, DayBarsSkeleton, RecentSalesSkeleton, RestockSkeleton, RingSkeleton, TodaySkeleton, TrendSkeleton } from '../components/Skeletons.jsx';
 
 const dateLabel = (day, options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', ...options })
   .format(new Date(`${day}T12:00:00Z`));
@@ -48,23 +48,63 @@ const NoSales = ({ children }) => (
   </div>
 );
 
+const Kpi = ({ label, value, detail, icon: Icon, tone = '' }) => (
+  <div className="card kpi border border-base-300 bg-base-100">
+    <dl><dt>{label}</dt><dd>{value}</dd><dd>{detail}</dd></dl>
+    <span className={`round-icon ${tone}`}><Icon aria-hidden="true" /></span>
+  </div>
+);
+
 function Today({ data }) {
-  const payments = data.today_payment_totals ?? {};
   const profit = data.today_estimated_gross_profit_centavos;
   const note = uncostedNote(data.today_uncosted_sales_centavos);
+  const toRestock = data.low_stock_count ?? 0;
   return (
-    <section className="today-panel" aria-labelledby="today-heading">
-      <h2 id="today-heading">Sales today</h2>
-      <p className="today-total">{pesos(data.today_total_centavos)}</p>
-      <p>{data.today_transactions ?? 0} {data.today_transactions === 1 ? 'sale' : 'sales'}</p>
-      <dl>
-        <div><dt>Estimated profit</dt><dd>{profit == null ? 'Add product costs to see this' : pesos(profit)}</dd></div>
-        <div><dt>Cash, with Utang payments</dt><dd>{pesos(payments.cash ?? 0)}</dd></div>
-        <div><dt>GCash / Maya</dt><dd>{pesos(payments.ewallet ?? 0)}</dd></div>
-        <div><dt>Charged to Utang</dt><dd>{pesos(payments.utang ?? 0)}</dd></div>
-      </dl>
-      {profit != null && note && <p className="today-note">Profit: {note}</p>}
+    <section aria-label="Today">
+      <div className="kpis">
+        <Kpi label="Sales today" value={pesos(data.today_total_centavos)} detail={`${data.today_transactions ?? 0} ${data.today_transactions === 1 ? 'sale' : 'sales'}`} icon={CashIcon} />
+        <Kpi label="Estimated profit" value={profit == null ? '—' : pesos(profit)} detail={profit == null ? 'Add product costs to see this' : 'Sales less product cost'} icon={ProfitIcon} tone="is-blue" />
+        <Kpi label="Charged to Utang" value={pesos(data.today_payment_totals?.utang ?? 0)} detail="New Utang today" icon={UtangIcon} tone="is-orange" />
+        <Kpi label="To restock" value={toRestock} detail="Low or sold out" icon={ProductIcon} tone="is-red" />
+      </div>
+      {profit != null && note && <p className="mt-2 text-sm text-base-content/70">Profit: {note}</p>}
     </section>
+  );
+}
+
+const RING = 2 * Math.PI * 58;
+/** Money that came in today. Utang is left out: it is not paid yet, and its later payments are already counted here. */
+function MoneyReceived({ data }) {
+  const totals = data?.today_payment_totals ?? {};
+  const slices = [
+    { label: 'Cash', value: totals.cash ?? 0, color: '#076b43' },
+    { label: 'GCash / Maya', value: totals.ewallet ?? 0, color: '#3f83f0' },
+  ];
+  // Refunds can take one of them below zero, which a ring cannot show. The amounts below it always do.
+  const drawn = slices.filter((slice) => slice.value > 0);
+  const whole = drawn.reduce((sum, slice) => sum + slice.value, 0);
+  const gap = drawn.length > 1 ? 3 : 0;
+  let start = 0;
+  return (
+    <Panel title="Money received today" detail="Includes Utang payments">
+      {!data ? <RingSkeleton /> : (
+        <div className="pay-ring">
+          <div>
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <circle cx="70" cy="70" r="58" stroke="#e0e8ea" />
+              {drawn.map((slice) => {
+                const length = (slice.value / whole) * RING;
+                const offset = -start;
+                start += length;
+                return <circle key={slice.label} cx="70" cy="70" r="58" stroke={slice.color} strokeDasharray={`${Math.max(length - gap, 1)} ${RING}`} strokeDashoffset={offset} />;
+              })}
+            </svg>
+            <p>Total<strong>{pesos(slices[0].value + slices[1].value)}</strong></p>
+          </div>
+          <dl>{slices.map((slice) => <div key={slice.label}><dt style={{ '--slice': slice.color }}>{slice.label}</dt><dd>{pesos(slice.value)}</dd></div>)}</dl>
+        </div>
+      )}
+    </Panel>
   );
 }
 
@@ -143,7 +183,7 @@ function SalesTrend({ rows, today, source }) {
         <div className="trend" role="img" aria-label={`${label} sales trend, ${detail}. Highest ${pesos(max)}.`}>
           <div className="trend-axis"><span>{compactPesos(max)}</span><span>{compactPesos(max / 2)}</span><span>₱0</span></div>
           <div className="trend-plot">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={line} vectorEffect="non-scaling-stroke" /></svg>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path className="trend-area" d={`${line} L ${100 - 50 / series.length} 100 L ${50 / series.length} 100 Z`} /><path d={line} vectorEffect="non-scaling-stroke" /></svg>
             {series.map((row, index) => (
               <span key={row.period_start} className={`trend-hit${index > series.length / 2 ? ' is-late' : ''}`}>
                 <i style={{ top: `${top(row)}%` }} />
@@ -192,21 +232,24 @@ export default function Dashboard() {
         <div><h1 className="page-title">Your store today</h1><p className="text-base-content/70">{dateLabel(today, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-outline" onClick={() => { d.reload(); trend.reload(); productSales.reload(); expiring.reload(); }}
-            disabled={d.loading || trend.loading || productSales.loading}><RefreshCw className="size-4" aria-hidden="true" />Refresh</button>
-          <Link className="btn btn-primary" to="/pos"><ShoppingCart className="size-4" aria-hidden="true" />New sale</Link>
+            disabled={d.loading || trend.loading || productSales.loading}><RefreshIcon className="size-4" aria-hidden="true" />Refresh</button>
+          <Link className="btn btn-primary" to="/pos"><CartIcon className="size-4" aria-hidden="true" />New sale</Link>
         </div>
       </div>
       <ErrorAlert error={d.error} onRetry={d.reload} />
       <OpeningCashReminder />
-      {expiringRows.length > 0 && <Link className="expiry-note" to="/inventory"><CalendarClock className="size-5" aria-hidden="true" />
+      {expiringRows.length > 0 && <Link className="expiry-note" to="/inventory"><CalendarIcon className="size-5" aria-hidden="true" />
         <span>{[expiredCount > 0 && `${expiredCount} ${expiredCount === 1 ? 'product has' : 'products have'} expired stock`,
           expiringRows.length > expiredCount && `${expiringRows.length - expiredCount} will expire within 30 days`].filter(Boolean).join(', ')}.</span><strong>Check them</strong></Link>}
       {(x || d.loading) && (
         <div className="grid gap-4 lg:grid-cols-2">
-          {x ? <Today data={x} /> : <TodaySkeleton />}
-          <Restock data={x} />
+          <div className="lg:col-span-2">{x ? <Today data={x} /> : <TodaySkeleton />}</div>
+          <div className="grid min-w-0 gap-4 lg:col-span-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <SalesTrend rows={trendRows} today={today} source={trend} />
+            <MoneyReceived data={x} />
+          </div>
           <DailySales rows={trendRows.slice(-7)} source={trend} />
-          <SalesTrend rows={trendRows} today={today} source={trend} />
+          <Restock data={x} />
           <Panel title="Best-selling products" detail="By quantity, previous 30 days">
             <ChartState source={productSales} skeleton={<BarListSkeleton rows={10} />} empty={bestSellers.length === 0 && <Empty>No products sold in the previous 30 days.</Empty>}><BarList rows={bestSellers} /></ChartState>
           </Panel>

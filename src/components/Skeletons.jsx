@@ -53,13 +53,21 @@ export const CategoryPillsSkeleton = () => ['6.5rem', '8rem', '5rem', '7rem', '8
 
 /* ---- dashboard ---- */
 export const TodaySkeleton = () => (
-  <section className="today-panel">
+  <div className="kpis">
+    {['Sales today', 'Estimated profit', 'Charged to Utang', 'To restock'].map((label, index) => (
+      <div key={label} className="card kpi border border-base-300 bg-base-100">
+        <dl><dt>{label}</dt><dd>{index === 0 && <Status />}<Line w="6rem" /></dd><dd><Line w="5rem" /></dd></dl>
+        <Box w="2.6rem" h="2.6rem" className="shrink-0 rounded-full" />
+      </div>
+    ))}
+  </div>
+);
+export const RingSkeleton = () => (
+  <div className="pay-ring">
     <Status />
-    <h2>Sales today</h2>
-    <p className="today-total"><Line w="14rem" /></p>
-    <p><Line w="4rem" /></p>
-    <dl>{['Estimated profit', 'Cash, with Utang payments', 'GCash / Maya', 'Charged to Utang'].map((label) => <div key={label}><dt>{label}</dt><dd><Line w="5rem" /></dd></div>)}</dl>
-  </section>
+    <div><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" stroke="#e0e8ea" /></svg></div>
+    <dl>{['5rem', '7rem'].map((w) => <div key={w}><dt style={{ '--slice': '#e0e8ea' }}><Line w={w} /></dt><dd><Line w="4rem" /></dd></div>)}</dl>
+  </div>
 );
 export const RestockSkeleton = () => (
   <>
@@ -138,7 +146,7 @@ export const UtangSkeleton = () => (
       <div className="card border border-base-300 bg-base-100">
         <div className="m-3 flex"><Box h="2.75rem" /></div>
         <div className="divide-y divide-base-300 border-t border-base-300">{times(6, (index) => (
-          <div key={index} className="utang-person sk-static"><span className="flex items-center justify-between gap-2"><Line w={nameWidth(index)} /><Line w="4rem" /></span><span className="block text-sm"><Line w="7rem" /></span></div>
+          <div key={index} className="utang-person sk-static"><Box w="2.5rem" h="2.5rem" className="shrink-0 rounded-full" /><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><Line w={nameWidth(index)} /><Line w="4rem" /></span><span className="block text-sm"><Line w="7rem" /></span></span></div>
         ))}</div>
       </div>
     </aside>
@@ -218,13 +226,13 @@ const pageSkeletons = {
   '/': () => (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="page-title"><Line w="12rem" /></div><Line w="11rem" /></div><div className="flex gap-2"><Box w="6.5rem" h="2.5rem" /><Box w="7rem" h="2.5rem" /></div></div>
-      <div className="grid gap-4 lg:grid-cols-2"><TodaySkeleton /><PanelSkeleton><RestockSkeleton /></PanelSkeleton><PanelSkeleton><DayBarsSkeleton /></PanelSkeleton><PanelSkeleton><TrendSkeleton /></PanelSkeleton></div>
+      <div className="grid gap-4 lg:grid-cols-2"><div className="lg:col-span-2"><TodaySkeleton /></div><div className="grid min-w-0 gap-4 lg:col-span-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"><PanelSkeleton><TrendSkeleton /></PanelSkeleton><PanelSkeleton><RingSkeleton /></PanelSkeleton></div><PanelSkeleton><DayBarsSkeleton /></PanelSkeleton><PanelSkeleton><RestockSkeleton /></PanelSkeleton></div>
     </>
   ),
   '/pos': () => (
     <div className="pos-workspace grid grid-cols-12">
       <div className="pos-product-panel col-span-12 lg:col-span-8">
-        <div className="mb-3 flex flex-col gap-2 md:flex-row"><Box h="3rem" /><div className="grid shrink-0 grid-cols-2 gap-2 md:w-[18.5rem]"><Box h="3rem" /><Box h="3rem" /></div></div>
+        <div className="mb-3 flex flex-col gap-2 md:flex-row lg:flex-col min-[1440px]:flex-row"><Box h="3rem" /><div className="grid shrink-0 grid-cols-2 gap-2 md:w-[18.5rem] lg:w-auto min-[1440px]:w-[18.5rem]"><Box h="3rem" /><Box h="3rem" /></div></div>
         <div className="pos-category-list"><CategoryPillsSkeleton /></div>
         <ProductTilesSkeleton />
       </div>
@@ -243,11 +251,11 @@ const OtherPageSkeleton = () => <><div className="page-title mb-4"><Line w="12re
 export function AppSkeleton({ path }) {
   const Page = pageSkeletons[path] ?? OtherPageSkeleton;
   return (
-    <div className="app-shell app-skeleton min-h-screen xl:grid xl:grid-cols-[248px_minmax(0,1fr)] xl:grid-rows-[58px_minmax(0,1fr)]">
-      <div className="app-topbar sticky top-0 z-30 px-4 sm:px-6 xl:col-span-2 xl:px-7"><div className="flex min-h-[58px] items-center gap-3"><img className="size-10 shrink-0 sm:hidden" src="/icon.svg" alt="TindaFlow" /><img className="app-wordmark hidden sm:block" src="/logo-white.svg" alt="TindaFlow" /></div></div>
-      <div className="app-sidebar hidden border-r border-base-300 bg-base-100 p-3 xl:sticky xl:row-start-2 xl:flex"><div className="grid w-full content-start gap-1">{times(6, (index) => <div key={index} className="app-nav-link sk-static"><Box w="1.25rem" h="1.25rem" /><Line w={nameWidth(index)} /></div>)}</div></div>
-      <div className="app-content min-w-0 xl:col-start-2 xl:row-start-2"><div className="app-main mx-auto w-full max-w-screen-2xl px-4 pb-24 pt-5 sm:px-6 sm:pt-6 xl:px-8 xl:pb-8"><Page /></div></div>
-      <div className="app-mobile-nav fixed inset-x-0 bottom-0 border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)] xl:hidden"><div className="mx-auto flex max-w-3xl justify-around">{times(4, (index) => <div key={index} className="app-mobile-link flex flex-col items-center justify-center gap-1"><Box w="1.25rem" h="1.25rem" /><span className="text-xs leading-tight"><Line w="2.5rem" /></span></div>)}</div></div>
+    <div className="app-shell app-skeleton min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
+      <div className="app-topbar sticky top-0 z-30 px-4 sm:px-6 lg:col-start-2 lg:row-start-1"><div className="flex min-h-[58px] items-center gap-3"><img className="size-9 shrink-0 lg:hidden" src="/icon.svg" alt="TindaFlow" /><Line w="6rem" /></div></div>
+      <div className="app-sidebar hidden flex-col p-3 lg:sticky lg:top-0 lg:row-span-2 lg:row-start-1 lg:flex lg:h-dvh"><img className="app-wordmark mx-2 mb-5 mt-1 self-start" src="/logo-white.svg" alt="TindaFlow" /><div className="grid gap-1">{times(6, (index) => <div key={index} className="app-nav-link sk-static"><Box w="1.25rem" h="1.25rem" /><Line w={nameWidth(index)} /></div>)}</div></div>
+      <div className="app-content min-w-0 lg:col-start-2 lg:row-start-2"><div className="app-main mx-auto w-full max-w-screen-2xl px-4 pb-24 pt-5 sm:px-6 sm:pt-6 lg:pb-8 xl:px-8"><Page /></div></div>
+      <div className="app-mobile-nav fixed inset-x-0 bottom-0 border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)] lg:hidden"><div className="mx-auto flex max-w-3xl justify-around">{times(4, (index) => <div key={index} className="app-mobile-link flex flex-col items-center justify-center gap-1"><Box w="1.25rem" h="1.25rem" /><span className="text-xs leading-tight"><Line w="2.5rem" /></span></div>)}</div></div>
     </div>
   );
 }

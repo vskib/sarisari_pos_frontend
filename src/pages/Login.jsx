@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { forgetLogin, rememberedEmail, rememberLogin } from '../lib/rememberLogin.js';
 import { useOffline } from '../lib/hooks.js';
 import { SIGN_IN_NEEDS_INTERNET } from '../lib/messages.js';
+import { shake } from '../lib/motion.js';
 import AuthShell from '../components/AuthShell.jsx';
 import { Spin } from '../components/Ui.jsx';
 
@@ -16,6 +17,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(hasSavedEmail);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const formRef = useRef(null);
   const offline = useOffline();
   if (status === 'ready') return <Navigate to="/" replace />;
 
@@ -31,7 +33,7 @@ export default function Login() {
       await login(account, secret, rememberMe);
       if (rememberMe) rememberLogin(account, secret);
       else forgetLogin();
-    } catch (err) { setError(err.message); setBusy(false); }
+    } catch (err) { setError(err.message); setBusy(false); shake(formRef.current); }
   };
   return (
     <AuthShell title="Sign in to your store" intro="Use your store account to continue.">
@@ -39,7 +41,7 @@ export default function Login() {
       {offline && navigator.onLine === false
         ? <div className="alert alert-error login-alert" role="alert">{SIGN_IN_NEEDS_INTERNET}</div>
         : (error || message) && error !== SIGN_IN_NEEDS_INTERNET && <div className="alert alert-error login-alert" role="alert">{error || message}</div>}
-      <form className="login-form" onSubmit={submit}>
+      <form className="login-form" ref={formRef} onSubmit={submit}>
         <div className="login-field">
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" className="input input-bordered w-full" placeholder="manager@store.com" autoComplete="username" required autoFocus={!hasSavedEmail} value={email} onChange={(e) => setEmail(e.target.value)} />
