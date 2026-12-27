@@ -70,7 +70,7 @@ function AddCashier({ onClose, onSaved }) {
     catch (err) { setError(problem(err)); setBusy(false); }
   };
   return (
-    <Modal title="Add cashier" onClose={onClose}
+    <Modal title="Add cashier" onClose={() => !busy && onClose()}
       footer={<><button type="button" className="btn btn-outline" onClick={onClose} disabled={busy}>Cancel</button><button className="btn btn-primary" form="cashier-form" disabled={busy}>{busy && <Spin />}Add cashier</button></>}>
       <form id="cashier-form" className="space-y-4" onSubmit={submit}>
         {error && <div role="alert" className="alert alert-error">{error}</div>}

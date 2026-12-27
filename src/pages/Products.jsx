@@ -159,7 +159,7 @@ function ProductForm({ product, categoryOptions, onSaved, onClose, initialBarcod
   const cls = (k) => `input input-bordered w-full ${errors[k] ? 'input-error' : ''}`;
   return (
     <>
-    <Modal title={isNew ? 'Add product' : 'Edit product'} onClose={onClose} dismissible={!scanning}
+    <Modal title={isNew ? 'Add product' : 'Edit product'} onClose={() => !busy && onClose()} dismissible={!scanning}
       footer={<><button className="btn btn-outline btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
         <button className="btn btn-primary" form="product-form" disabled={busy}>{busy && <Spin />}Save</button></>}>
       <form id="product-form" onSubmit={submit} noValidate>
@@ -425,7 +425,7 @@ export default function Products() {
         initialBarcode={editing === 'new' ? scannerBarcode : ''}
         onClose={() => { setEditing(null); setScannerBarcode(''); }} onSaved={() => { setEditing(null); setScannerBarcode(''); list.reload(); categories.reload(); }} />}
       {categoryModal && (
-        <Modal title="Manage categories" onClose={() => setCategoryModal(false)}
+        <Modal title="Manage categories" onClose={() => !categoryBusy && setCategoryModal(false)}
           footer={<button className="btn btn-outline btn-secondary" onClick={() => setCategoryModal(false)}>Close</button>}>
           {categoryError && <div className="alert alert-error">{categoryError}</div>}
           <form className="mb-4 flex gap-2" onSubmit={addCategory}>
@@ -455,7 +455,7 @@ export default function Products() {
         </Modal>
       )}
       {archiving && (
-        <Modal title={archiving.is_active ? 'Archive product?' : 'Restore product?'} onClose={() => setArchiving(null)}
+        <Modal title={archiving.is_active ? 'Archive product?' : 'Restore product?'} onClose={() => !archiveBusy && setArchiving(null)}
           footer={<><button className="btn btn-outline btn-secondary" onClick={() => setArchiving(null)} disabled={archiveBusy}>Cancel</button>
             <button className={`btn ${archiving.is_active ? 'btn-warning' : 'btn-primary'}`} onClick={toggleArchive} disabled={archiveBusy}>{archiveBusy && <Spin />}{archiving.is_active ? 'Archive' : 'Restore'}</button></>}>
           {actionError && <div className="alert alert-error">{actionError}</div>}

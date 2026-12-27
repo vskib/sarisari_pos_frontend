@@ -1,15 +1,12 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useCloseRequest } from '../lib/closeRequest.js';
 
-/** Esc closes the dialog unless dismissible={false}. */
+/** Esc and the phone's Back button close the dialog unless dismissible={false}. */
 export default function Modal({ title, onClose, children, footer, size = '', dismissible = true }) {
   const titleId = useId();
   const ref = useRef(null);
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && dismissible) onClose?.(); };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); };
-  }, [dismissible, onClose]);
+  useCloseRequest(() => { if (dismissible) onClose?.(); });
   // Once, when it opens: focusing again on every change would pull the cursor out of the field being typed in.
   useEffect(() => {
     if (ref.current?.contains(document.activeElement)) return;

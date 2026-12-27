@@ -4,6 +4,7 @@ import { Banknote, Bell, KeyRound, PackageX, ReceiptText, TriangleAlert, UserRou
 import { api } from '../lib/api.js';
 import { formatDateTime, formatDay, formatTime, todayYmd } from '../lib/format.js';
 import { useFetch } from '../lib/hooks.js';
+import { useCloseRequest } from '../lib/closeRequest.js';
 import { pesos } from '../lib/money.js';
 
 const REFRESH_MS = 3 * 60_000;
@@ -55,13 +56,12 @@ export default function NotificationBell({ profile }) {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, [reload]);
   useEffect(() => { setOpen(false); }, [location.key]);
+  useCloseRequest(() => setOpen(false), open);
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => { if (event.key === 'Escape') setOpen(false); };
     const onPress = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
-    document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPress);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPress); };
+    return () => document.removeEventListener('pointerdown', onPress);
   }, [open]);
   // Seen means shown in the open list. The server's time is used, so a wrong clock on this device does not hide anything.
   const answeredAt = list.data?.now;

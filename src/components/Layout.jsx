@@ -4,6 +4,7 @@ import { Banknote, ClipboardList, Ellipsis, HandCoins, LayoutDashboard, Package,
 import { useAuth } from '../auth/AuthContext.jsx';
 import DemoBar from '../demo/DemoBar.jsx';
 import { DEMO } from '../demo/mode.js';
+import { useCloseRequest } from '../lib/closeRequest.js';
 import { useKeepShift } from '../lib/shift.js';
 import NotificationBell from './NotificationBell.jsx';
 import OfflineBar from './OfflineBar.jsx';
@@ -46,6 +47,7 @@ export default function Layout() {
   useKeepShift(profile);
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  useCloseRequest(() => setMoreOpen(false), moreOpen);
   const navItems = navItemsFor(profile.role);
   const sidebarNavItems = navItems.filter((item) => item.to !== '/account');
   const accountActive = location.pathname === '/account';

@@ -41,7 +41,7 @@ function CustomerModal({ customer, isOwner, onClose, onSaved }) {
     } catch (e) { setError(e.message); setBusy(false); }
   };
   return (
-    <Modal title={customer ? `Edit ${customer.name}` : 'Add customer to Utang list'} onClose={onClose}
+    <Modal title={customer ? `Edit ${customer.name}` : 'Add customer to Utang list'} onClose={() => !busy && onClose()}
       footer={<><button className="btn btn-outline btn-secondary" onClick={onClose} disabled={busy}>Cancel</button>
         <button className="btn btn-primary" form="new-customer-form" disabled={busy}>{busy && <Spin />}Save customer</button></>}>
       <form id="new-customer-form" onSubmit={save}>
