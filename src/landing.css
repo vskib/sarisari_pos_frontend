@@ -18,7 +18,7 @@
 .lp-btn-clear { border: 1px solid rgb(255 255 255 / .55); color: #fff; }
 .lp-btn-clear:hover { background: rgb(255 255 255 / .1); }
 
-.lp-nav { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: #fff; }
+.lp-nav { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 10; border-bottom: 1px solid var(--line); background: #fff; }
 .lp-nav .lp-wrap { display: flex; min-height: 4.25rem; align-items: center; gap: 1.5rem; }
 .lp-nav .lp-btn { min-height: 2.75rem; }
 .lp-nav nav { display: flex; align-items: center; gap: 1.75rem; margin-left: auto; }
@@ -99,7 +99,7 @@
 .lp-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .lp-footer a { display: inline-flex; min-height: 2.5rem; align-items: center; }
 .lp-footer a:hover { color: #fff; text-decoration: underline; }
-.lp-error { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 20; width: fit-content; margin-inline: auto; padding: .875rem 1.25rem; border-radius: .5rem; color: #fff; background: #a31515; }
+.lp-error { position: fixed; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: 1rem; z-index: 20; width: fit-content; margin-inline: auto; padding: .875rem 1.25rem; border-radius: .5rem; color: #fff; background: #a31515; }
 
 @media (max-width: 900px) {
   .lp-nav nav { display: none; }

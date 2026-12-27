@@ -13,10 +13,17 @@
 }
 
 /* ---- frame ---- */
+/* The page reaches the edges of the screen, so keep it clear of the phone's own bars and camera. All 0 on a laptop. */
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
+body { padding-right: var(--safe-right); padding-left: var(--safe-left); }
+.modal { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+/* A bigger area to tap around a small button. It looks the same. */
+.tap-area { position: relative; }
+.tap-area::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%); }
 .app-shell { background: var(--wall); }
-.app-topbar { border: 0; color: #fff; background: var(--shade); }
+.app-topbar { padding-top: var(--safe-top); border: 0; color: #fff; background: var(--shade); }
 .app-content { min-width: 0; }
-.app-sidebar { top: 58px; height: calc(100dvh - 58px); }
+.app-sidebar { top: calc(58px + var(--safe-top)); height: calc(100dvh - 58px - var(--safe-top)); }
 .app-nav-link { display: flex; min-height: 2.75rem; align-items: center; gap: .75rem; padding: 0 .75rem; border-radius: .5rem; color: var(--ink-soft); }
 .app-nav-link:hover { color: var(--ink); background: var(--wall); }
 .app-nav-link[aria-current="page"] { color: #0e4a26; background: var(--leaf-tint); }
@@ -25,6 +32,9 @@
 .app-more-link { min-height: 48px; }
 .app-account-link { min-height: 40px; }
 .app-main { max-width: 1680px; }
+@media (max-width: 1023px) { .app-main { padding-bottom: calc(6rem + var(--safe-bottom)); } }
+.app-mobile-nav { right: var(--safe-right); left: var(--safe-left); }
+.app-more-menu { right: calc(.75rem + var(--safe-right)); left: calc(.75rem + var(--safe-left)); }
 .page-title { font-size: 1.75rem; font-weight: 650; line-height: 1.2; }
 
 .app-shell .card { border-color: var(--line); border-radius: .75rem; box-shadow: none; }
@@ -143,9 +153,9 @@
 .pos-favorite[aria-pressed="true"] { color: var(--karton); }
 .app-shell .pos-favorite:focus-visible { outline-color: #fff; outline-offset: -5px; }
 
-.pos-order { align-self: stretch; scroll-margin-top: 4.75rem; }
+.pos-order { align-self: stretch; scroll-margin-top: calc(4.75rem + var(--safe-top)); }
 .app-shell .pos-order:focus { outline: none; }
-.pos-cart-panel { position: sticky; top: 4.75rem; display: flex; min-width: 0; height: min(760px, calc(100dvh - 6.5rem)); flex-direction: column; overflow: hidden; }
+.pos-cart-panel { position: sticky; top: calc(4.75rem + var(--safe-top)); display: flex; min-width: 0; height: min(760px, calc(100dvh - 6.5rem - var(--safe-top))); flex-direction: column; overflow: hidden; }
 .pos-cart-header { flex: none; }
 .pos-cart-items { min-height: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; }
 .undo-bar { display: flex; min-height: 2.75rem; flex: none; align-items: center; justify-content: space-between; gap: .75rem; padding-left: .75rem; color: #fff; background: var(--ink); font-size: .875rem; }
@@ -159,7 +169,7 @@
 .pos-quantity-input { width: 3rem; height: 2.5rem; padding: 0 .25rem; font-weight: 700; }
 .app-shell .pos-checkout-button { min-height: 3.25rem; flex-shrink: 0; font-size: 1.125rem; }
 .pos-message { position: sticky; top: 0; z-index: 5; }
-.pos-order-bar { position: fixed; right: .75rem; bottom: calc(72px + env(safe-area-inset-bottom)); left: .75rem; z-index: 20; display: grid; gap: .5rem; }
+.pos-order-bar { position: fixed; right: calc(.75rem + var(--safe-right)); bottom: calc(72px + var(--safe-bottom)); left: calc(.75rem + var(--safe-left)); z-index: 20; display: grid; gap: .5rem; }
 .app-shell .pos-order-bar .btn { min-height: 3.25rem; padding-inline: 1rem; font-size: 1rem; box-shadow: 0 6px 20px rgb(16 24 47 / .3); }
 
 /* ---- camera scanner ---- */
@@ -235,14 +245,16 @@
 }
 @media (max-width: 1023px) {
   .utang-layout:not(.is-detail) .utang-detail, .utang-layout.is-detail .utang-list { display: none; }
-  .pos-cart-panel { position: static; height: auto; }
+  .pos-cart-panel { position: static; height: auto; overflow: clip; }
+  /* In view above the menu even when the end of the order is not. Clip, not hidden, lets it stick. */
+  .undo-place { position: sticky; bottom: calc(72px + var(--safe-bottom)); z-index: 5; }
   .pos-cart-items { max-height: 40vh; }
   .pos-cart-footer { max-height: none; }
   .pos-payment-details { overflow: visible; }
 }
 
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .app-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: 58px minmax(0, 1fr); }
+  .app-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: calc(58px + var(--safe-top)) minmax(0, 1fr); }
   .app-topbar { grid-column: 1 / -1; }
   .app-sidebar { position: sticky; display: flex; }
   .app-mobile-nav { display: none; }
@@ -331,7 +343,7 @@
 .app-bell { position: relative; display: grid; width: 2.5rem; height: 2.5rem; flex-shrink: 0; place-items: center; border-radius: .5rem; cursor: pointer; }
 .app-bell:hover { background: rgb(255 255 255 / .1); }
 .app-bell-count { position: absolute; top: .125rem; right: 0; min-width: 1.125rem; padding-inline: .25rem; border-radius: 999px; color: var(--ink); background: var(--karton); font-size: .6875rem; font-weight: 700; line-height: 1.125rem; text-align: center; }
-.app-bell-list { position: fixed; top: 62px; right: .75rem; left: .75rem; max-height: calc(100dvh - 62px - 5.5rem); overflow-y: auto; border: 1px solid var(--line); border-radius: .75rem; color: var(--ink); background: #fff; box-shadow: 0 12px 32px rgb(16 24 47 / .2); }
+.app-bell-list { position: fixed; top: calc(62px + var(--safe-top)); right: calc(.75rem + var(--safe-right)); left: calc(.75rem + var(--safe-left)); max-height: calc(100dvh - 62px - 5.5rem - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; border: 1px solid var(--line); border-radius: .75rem; color: var(--ink); background: #fff; box-shadow: 0 12px 32px rgb(16 24 47 / .2); }
 @media (min-width: 640px) { .app-bell-list { position: absolute; top: calc(100% + .5rem); right: 0; left: auto; width: 24rem; max-height: min(32rem, calc(100dvh - 10rem)); } }
 .app-bell-list :is(a, button):focus-visible { outline-color: var(--leaf); outline-offset: -3px; }
 .app-switch { display: inline-flex; min-height: 2.5rem; flex-shrink: 0; align-items: center; gap: .4rem; padding-inline: .75rem; border: 1px solid rgb(255 255 255 / .35); border-radius: .5rem; font-size: .875rem; font-weight: 600; cursor: pointer; }

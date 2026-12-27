@@ -517,7 +517,7 @@ export default function POS() {
             <strong className="text-base">Current order</strong>
             <div className="flex items-center gap-2">
               {phase === 'idle' && cart.length > 0 && (
-                <button type="button" className="btn btn-ghost btn-sm text-base-content/70" onClick={clearWithUndo}>Clear all items</button>
+                <button type="button" className="tap-area btn btn-ghost btn-sm text-base-content/70" onClick={clearWithUndo}>Clear all items</button>
               )}
               <span className="badge badge-neutral">{cartCount(cart)} {cartCount(cart) === 1 ? 'item' : 'items'}</span>
             </div>
@@ -541,7 +541,7 @@ export default function POS() {
                         <button type="button" className="pos-quantity-step btn btn-outline join-item" aria-label={`Increase ${l.name}`} disabled={locked} onClick={() => changeQty(l, l.qty + 1)}><Plus className="size-4" aria-hidden="true" /></button>
                       </div>
                       <strong className="money ms-auto text-sm">{pesos(l.price_centavos * l.qty)}</strong>
-                      <button type="button" className="btn btn-sm btn-ghost px-2 text-error" aria-label={`Remove ${l.name}`} disabled={locked}
+                      <button type="button" className="tap-area btn btn-sm btn-ghost px-2 text-error" aria-label={`Remove ${l.name}`} disabled={locked}
                         onClick={() => removeWithUndo(l)}><X className="size-4" aria-hidden="true" /></button>
                     </div>
                   </li>
@@ -549,7 +549,7 @@ export default function POS() {
               </ul>
             )}
           </div>
-          <div aria-live="polite">
+          <div className="undo-place" aria-live="polite">
             {undo && <UndoBar key={undo.key} text={undo.text} onExpire={() => setUndo(null)} onUndo={() => { undo.restore(); setUndo(null); }} />}
           </div>
           <div className="pos-cart-footer">
